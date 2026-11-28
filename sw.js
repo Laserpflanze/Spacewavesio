@@ -3,7 +3,7 @@
    cached at runtime, as each game itself downloads them — so nothing is ever
    downloaded twice and the tab never janks from a giant parallel pre-cache.
    Cache-first afterwards: every game boots from cache even offline. */
-var CACHE = 'space-waves-v13';
+var CACHE = 'space-waves-v14';
 var SHELL = [
   './',
   './index.html',
@@ -60,7 +60,22 @@ var SHELL = [
   './games/traffic-rider/StreamingAssets/Kawasaki_KX450F.bank',
   './games/traffic-rider/StreamingAssets/Kawasaki_Z750.bank',
   './games/traffic-rider/StreamingAssets/Suzuki_Hayabusa_GSX1300R.bank',
-  './games/traffic-rider/StreamingAssets/Vespa_946.bank'
+  './games/traffic-rider/StreamingAssets/Vespa_946.bank',
+  /* Subway Surfers (Aloha Hawaii): a shared Unity build + a small per-city
+     Addressables catalog. Everything is precached here, INCLUDING the
+     /reborn/... content files that must live at SITE ROOT (the runtime
+     rewrites its absolute assets.morrowplay.com urls to same-origin). */
+  './games/subway-surfers/index.html',
+  './games/subway-surfers/Build/morrow-local-20261121t194043z.loader.js',
+  './games/subway-surfers/Build/morrow-local-20261121t194043z.framework.js',
+  './games/subway-surfers/Build/morrow-local-20261121t194043z.data',
+  './games/subway-surfers/Build/morrow-local-20261121t194043z.wasm',
+  './games/subway-surfers/StreamingAssets/aa/catalog.bin',
+  './games/subway-surfers/StreamingAssets/aa/settings.json',
+  './games/subway-surfers/StreamingAssets/aa/WebGL/aloha-hawaii_monoscripts_b7dee14ef9ea0ed10736704693279ee3.bundle',
+  './reborn/content/aloha-hawaii/aloha-hawaii-unified-morrow-local-20261121t194043z/catalog_aloha-hawaii-unified-morrow-local-20261121t194043z.hash',
+  './reborn/content/aloha-hawaii/aloha-hawaii-unified-morrow-local-20261121t194043z/catalog_aloha-hawaii-unified-morrow-local-20261121t194043z.bin',
+  './reborn/content/aloha-hawaii/aloha-hawaii-unified-morrow-local-20261121t194043z/d5fa30b41994ddeeb5f5da6462a1fcfc.bundle'
 ];
 
 /* A few bank names in the game's data (Ninja3, ZX10R, 250X) have NO file on
@@ -123,8 +138,10 @@ self.addEventListener('fetch', function (e) {
 
   // Game assets: cache-first; on first play download once and store.
   // /StreamingAssets/ = FMOD audio banks (Traffic Rider needs them offline too).
+  // /reborn/ = Subway Surfers addressables content (site-root mirror).
   if (url.pathname.indexOf('/Build/') !== -1 ||
-      url.pathname.indexOf('/StreamingAssets/') !== -1) {
+      url.pathname.indexOf('/StreamingAssets/') !== -1 ||
+      url.pathname.indexOf('/reborn/') !== -1) {
     e.respondWith(
       caches.match(e.request, { ignoreSearch: true }).then(function (hit) {
         if (hit) return hit;

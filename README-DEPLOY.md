@@ -5,42 +5,53 @@ games, zero ads, zero CrazyGames SDK network calls. Currently includes:
 
 - **Space Waves** (build 114)
 - **Traffic Rider** (build 92)
+- **Subway Surfers** (Aloha Hawaii edition, mirrored from morrowplay.com)
 
 ## How it works
 
 The folder contains only SMALL files (< 25 MB each), so you can upload every
 one of them to GitHub directly from your phone's browser. The Unity build
-files (~160 MB total) are downloaded automatically by Docker during the
-Railway build, normalized (the CDN sometimes serves brotli/gzip bytes),
+files (~410 MB total) are downloaded automatically by Docker during the
+Railway build, normalized (the CDNs sometimes serve brotli/gzip bytes),
 verified via magic bytes, and patched: the CrazyGames SDK loader inside each
 `framework.js` is replaced with a complete local stub, so games boot and save
 progress with **zero network access**.
 
+Subway Surfers additionally ships with its own offline "launch bridge"
+(games/subway-surfers/index.html): Morrow's build normally refuses to start
+unless its SPA performs a ticket handshake — the anonymous "static" path is
+fully client-side though, so the wrapper reproduces the exact token format
+and the game runs 100% offline. Two obfuscated host checks in its
+framework.js are patched out (they would show an "Unofficial website" nag and
+gate startup), and the activation origin check is satisfied via a patched
+document-url interop. The runtime's absolute `assets.morrowplay.com` urls are
+rewritten to same-origin by the wrapper; the mirrored content therefore lives
+at SITE ROOT (`/reborn/content/aloha-hawaii/...`).
+
 ```
 index.html                        ← loader (black/white dark mode)
-sw.js                             ← service worker (v13): precaches the shell AND
-                                     ALL Traffic Rider StreamingAssets at install
+sw.js                             ← service worker (v14): precaches the shell,
+                                     ALL Traffic Rider StreamingAssets
                                      (16 FMOD banks incl. 13 per-bike banks + 28
                                      Unity bundles: menu scene + every purchasable
-                                     bike model). Missing menusceneasset = black
-                                     screen after the first mission; missing a
-                                     bike bundle or the bike's .bank = infinite
-                                     loading when riding it — so .bank requests
-                                     that are missing on the CDN fall back to a
-                                     valid bank instead of hanging
+                                     bike model; missing .bank requests fall back
+                                     to a valid bank instead of hanging) and the
+                                     complete Subway Surfers build + content
 manifest.webmanifest
 server.py                         ← static server, correct MIME + cache headers
 Dockerfile                        ← runs fetch_build.py at Railway build time
 fetch_build.py                    ← downloads + verifies + patches all games
 games/space-waves/index.html      ← game wrapper (SDK stub, DPR cap, no ads)
 games/traffic-rider/index.html    ← game wrapper (ASTC texture auto-select)
+games/subway-surfers/index.html   ← game wrapper (offline launch bridge +
+                                     same-origin asset rewrite)
 ```
 
 ## Deploy steps from your phone
 
 1. **GitHub:** open your existing repo → Add file → Upload files →
    replace `index.html`, `sw.js`, `server.py`, `fetch_build.py`,
-   `manifest.webmanifest` and add the two new `games/*/index.html`
+   `manifest.webmanifest` and add the three `games/*/index.html`
    (create the folders when uploading: name the file
    `games/space-waves/index.html` — GitHub web accepts paths in the
    filename box). Commit → Railway redeploys automatically.

@@ -26,6 +26,16 @@ import urllib.error
 BASE_SW = "https://files.crazygames.com/space-waves/114/Build"
 BASE_TR = "https://files.crazygames.com/traffic-rider-vvq/92/Build"
 
+# Subway Surfers (Aloha Hawaii edition), mirrored from morrowplay.com. Their
+# Unity WebGL build ("reborn") is fully self-contained: a shared build plus a
+# small per-city Addressables catalog under /reborn/content/<city>/ on
+# assets.morrowplay.com. The runtime assembles ABSOLUTE urls for that host —
+# the wrapper (games/subway-surfers/index.html) rewrites them to same-origin,
+# so the reborn files are mirrored at SITE ROOT (/reborn/...).
+BASE_SS = "https://assets.morrowplay.com/builds/shared/morrow-local-20261121t194043z"
+SS_REL = "morrow-local-20261121t194043z"
+SS_UNIFIED = "aloha-hawaii-unified-morrow-local-20261121t194043z"
+
 # slug -> {relative path: (CDN url, magic bytes)}
 GAMES = {
     "space-waves": {
@@ -56,6 +66,24 @@ GAMES = {
         # black screen forever). It is the only scene bundle the CDN ships
         # (mainsceneasset etc. are 404 - gameplay scenes live in the data file).
         "StreamingAssets/AssetBundles/menusceneasset": ("https://files.crazygames.com/traffic-rider-vvq/92/StreamingAssets/AssetBundles/menusceneasset", b"UnityFS"),
+    },
+    "subway-surfers": {
+        f"Build/{SS_REL}.loader.js":    (BASE_SS + f"/Build/{SS_REL}.loader.js", b"createUnityInstance"),
+        f"Build/{SS_REL}.framework.js": (BASE_SS + f"/Build/{SS_REL}.framework.js", b"unityFramework"),
+        f"Build/{SS_REL}.data":         (BASE_SS + f"/Build/{SS_REL}.data", b"UnityWebData1.0\0"),
+        f"Build/{SS_REL}.wasm":         (BASE_SS + f"/Build/{SS_REL}.wasm", b"\x00asm"),
+        "StreamingAssets/aa/catalog.bin":                    (BASE_SS + "/StreamingAssets/aa/catalog.bin", None),
+        "StreamingAssets/aa/settings.json":                  (BASE_SS + "/StreamingAssets/aa/settings.json", b"{"),
+        "StreamingAssets/aa/WebGL/aloha-hawaii_monoscripts_b7dee14ef9ea0ed10736704693279ee3.bundle":
+            (BASE_SS + "/StreamingAssets/aa/WebGL/aloha-hawaii_monoscripts_b7dee14ef9ea0ed10736704693279ee3.bundle", b"UnityFS"),
+        # Site-root mirror of the per-city content (the wrapper rewrites the
+        # runtime's absolute assets.morrowplay.com urls to same-origin /reborn/...)
+        f"../reborn/content/aloha-hawaii/{SS_UNIFIED}/catalog_{SS_UNIFIED}.hash":
+            ("https://assets.morrowplay.com/reborn/content/aloha-hawaii/" + SS_UNIFIED + f"/catalog_{SS_UNIFIED}.hash", None),
+        f"../reborn/content/aloha-hawaii/{SS_UNIFIED}/catalog_{SS_UNIFIED}.bin":
+            ("https://assets.morrowplay.com/reborn/content/aloha-hawaii/" + SS_UNIFIED + f"/catalog_{SS_UNIFIED}.bin", None),
+        f"../reborn/content/aloha-hawaii/{SS_UNIFIED}/d5fa30b41994ddeeb5f5da6462a1fcfc.bundle":
+            ("https://assets.morrowplay.com/reborn/content/aloha-hawaii/" + SS_UNIFIED + "/d5fa30b41994ddeeb5f5da6462a1fcfc.bundle", b"UnityFS"),
     },
 }
 
@@ -213,6 +241,8 @@ def brotli_decompress(raw):
 
 def normalize(raw, magic):
     """Return (data, how) where data passes the magic check, or (None, why)."""
+    if magic is None:
+        return raw, "no magic check"
     # 1. Already the plain uncompressed content? Done.
     if magic in raw[:600]:
         return raw, "already uncompressed"
@@ -345,12 +375,68 @@ def probe_extras(slug):
               "add them to sw.js SHELL to precache them.")
 
 
+def patch_subway(path):
+    """Patch the morrow reborn framework.js so the game accepts our offline
+    launch bridge (games/subway-surfers/index.html). Three changes, all
+    verified against the live build on 2026-11-28:
+
+    1. _Qf7mA (host trust score): morrowplay.com=0 / other hosts=3. The wasm
+       gates startup on this — force 0.
+    2. _Lp4dX (second host check): same idea, gates the "Unofficial website"
+       nag popup — force 0 (popup gone).
+    3. _JS_SystemInfo_GetDocumentURL: the activation receipt's origin is
+       checked against the DOCUMENT url. Prefer window.__OFFICIAL_DOCUMENT_URL
+       (set by the wrapper) so activation sees the official page url.
+    """
+    with open(path, "r", encoding="utf8") as f:
+        src = f.read()
+
+    patches = [
+        # 1. trust score -> 0 (drop the whole body between the two functions)
+        ("_Qf7mA", "function _Qf7mA(){try{", "function _RebornFrameClockInstall",
+         "function _Qf7mA(){return 0}"),
+        # 2. second host check -> 0
+        ("_Lp4dX", "function _Lp4dX(){try{", "var q7f=",
+         "function _Lp4dX(){return 0}"),
+        # 3. document url -> wrapper-provided official url
+        ("GetDocumentURL",
+         'function _JS_SystemInfo_GetDocumentURL(buffer,bufferSize){if(buffer)stringToUTF8(document.URL,buffer,bufferSize);return lengthBytesUTF8(document.URL)}',
+         None,
+         'function _JS_SystemInfo_GetDocumentURL(buffer,bufferSize){var __u=window.__OFFICIAL_DOCUMENT_URL||document.URL;if(buffer)stringToUTF8(__u,buffer,bufferSize);return lengthBytesUTF8(__u)}'),
+    ]
+    for name, start, end, replacement in patches:
+        if replacement in src:
+            print(f"OK   {path}: {name} already patched")
+            continue
+        i = src.find(start)
+        if i < 0:
+            sys.exit(f"FAIL {path}: {name} anchor not found — build changed upstream?")
+        if end:
+            j = src.find(end, i)
+            if j < 0:
+                sys.exit(f"FAIL {path}: {name} end anchor not found")
+            src = src[:i] + replacement + src[j:]
+        else:
+            if src.count(start) != 1:
+                sys.exit(f"FAIL {path}: {name} anchor not unique")
+            src = src.replace(start, replacement, 1)
+        print(f"OK   {path}: {name} patched")
+
+    with open(path, "w", encoding="utf8") as f:
+        f.write(src)
+
+
 def main():
     ok = True
     for slug, files in GAMES.items():
         os.makedirs(f"games/{slug}", exist_ok=True)
         for rel, (url, magic) in files.items():
-            dest = f"games/{slug}/{rel}"
+            # entries starting with "../" escape games/<slug>/ — used by
+            # subway-surfers to place the reborn content mirror at SITE ROOT
+            if rel.startswith("../"):
+                dest = rel[3:]
+            else:
+                dest = f"games/{slug}/{rel}"
             os.makedirs(os.path.dirname(dest), exist_ok=True)
             try:
                 raw = download(url)
@@ -369,7 +455,10 @@ def main():
                 f.write(data)
             print(f"OK   {dest}: {len(data):,} bytes ({how})")
 
-        patch_framework(f"games/{slug}/Build/framework.js")
+        if os.path.exists(f"games/{slug}/Build/framework.js"):
+            patch_framework(f"games/{slug}/Build/framework.js")
+        if slug == "subway-surfers":
+            patch_subway(f"games/{slug}/Build/{SS_REL}.framework.js")
         if slug == "traffic-rider":
             probe_extras(slug)
 

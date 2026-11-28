@@ -61,6 +61,13 @@
         </div>
         <div class="meta">Unity WebGL<br/>Build 92<br/><span class="dot" id="dot-traffic-rider"></span><span id="st-traffic-rider">Checking…</span></div>
       </a>
+      <a class="game" href="games/subway-surfers/">
+        <div>
+          <div class="gname">Subway Surfers</div>
+          <div class="gtag">Endless Runner — Aloha Hawaii</div>
+        </div>
+        <div class="meta">Unity WebGL<br/>Aloha Hawaii<br/><span class="dot" id="dot-subway-surfers"></span><span id="st-subway-surfers">Checking…</span></div>
+      </a>
     </div>
 
     <footer>
@@ -95,17 +102,23 @@
     }
     function checkGame(slug) {
       if (!('caches' in window)) { setGame(slug, false, 'No SW'); return; }
-      caches.match('games/' + slug + '/Build/wasm.wasm', { ignoreSearch: true }).then(function (hit) {
+      var probe = slug === 'subway-surfers'
+        ? 'games/subway-surfers/Build/morrow-local-20261121t194043z.wasm'
+        : 'games/' + slug + '/Build/wasm.wasm';
+      caches.match(probe, { ignoreSearch: true }).then(function (hit) {
         if (hit) setGame(slug, true, 'Offline ready');
         else { setGame(slug, false, 'Not cached'); }
       }).catch(function () { setGame(slug, false, 'Not cached'); });
     }
     function checkAll() {
-      var games = ['space-waves', 'traffic-rider'];
+      var games = ['space-waves', 'traffic-rider', 'subway-surfers'];
       games.forEach(checkGame);
       var pending = games.length;
       games.forEach(function (slug) {
-        caches.match('games/' + slug + '/Build/wasm.wasm', { ignoreSearch: true }).then(function (hit) {
+        var probe = slug === 'subway-surfers'
+          ? 'games/subway-surfers/Build/morrow-local-20261121t194043z.wasm'
+          : 'games/' + slug + '/Build/wasm.wasm';
+        caches.match(probe, { ignoreSearch: true }).then(function (hit) {
           if (hit) pending--;
           if (pending === 0) setBadge('All games cached — offline ready');
           else setBadge(pending + ' game(s) still need a first online run');
