@@ -270,9 +270,14 @@ def normalize(raw, magic):
     return None, "unexpected content (neither plain nor gzip/brotli of what we need)"
 
 
-def download(url, attempts=6):
+def download(url, attempts=6, retry_on_404=True):
     """Fetch a URL as plain bytes. The CDN is flaky: the same URL can 404 on
-    one request and 200 on the next, so retry with a short backoff."""
+    one request and 200 on the next, so retry with a short backoff.
+
+    retry_on_404=False turns 404 into an immediate, sleep-free failure: for
+    the shared-catalog probe a 404 is a definitive "not hosted" answer, not
+    flakiness, and sleeping 3s per missing bundle (~300 of them) would burn
+    ~15 minutes of the Docker build per no-op pass."""
     last = None
     for i in range(attempts):
         req = urllib.request.Request(url, headers={
@@ -282,13 +287,17 @@ def download(url, attempts=6):
         try:
             with urllib.request.urlopen(req, timeout=600) as r:
                 return r.read()
+        except urllib.error.HTTPError as e:
+            if e.code == 404 and not retry_on_404:
+                raise
+            last = e
         except Exception as e:
             last = e
-            if i + 1 < attempts:
-                wait = 3 * (i + 1)
-                print(f"  retry {i + 1}/{attempts} for {url} ({e}) — sleeping {wait}s",
-                      file=sys.stderr)
-                time.sleep(wait)
+        if i + 1 < attempts:
+            wait = 3 * (i + 1)
+            print(f"  retry {i + 1}/{attempts} for {url} ({last}) — sleeping {wait}s",
+                  file=sys.stderr)
+            time.sleep(wait)
     raise RuntimeError(f"download failed after {attempts} attempts: {last}")
 
 
@@ -448,14 +457,17 @@ def fetch_shared_bundles():
                        re.finditer(rb"[A-Za-z0-9_.-]{6,}\.bundle", data)))
     os.makedirs(webgl_dir, exist_ok=True)
     found = 0
+    missing = 0
     for name in names:
         dest = os.path.join(webgl_dir, name)
         if os.path.exists(dest) and os.path.getsize(dest) > 0:
             found += 1
             continue
         try:
-            raw = download(url=base + name, attempts=2)
+            # 404 = definitively not hosted -> fail fast, no retry sleep
+            raw = download(url=base + name, attempts=2, retry_on_404=False)
         except Exception:
+            missing += 1
             continue  # not hosted — the 404 is expected for most entries
         if not raw.startswith(b"UnityFS"):
             print(f"WARN {dest}: unexpected content {raw[:8]!r} — skipped",
@@ -466,7 +478,8 @@ def fetch_shared_bundles():
         found += 1
         print(f"OK   {dest}: {len(raw):,} bytes (shared catalog bundle)")
     print(f"Shared aa/WebGL inventory: {found} bundle(s) hosted and mirrored "
-          f"out of {len(names)} catalog entries (the rest are 404 on the CDN).")
+          f"out of {len(names)} catalog entries ({missing} not hosted on the "
+          f"CDN — expected).")
 
 
 def main():
