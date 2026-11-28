@@ -6,6 +6,7 @@
   <title>OFFLINE ARCADE</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <meta name="theme-color" content="#000000" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23000'/%3E%3Crect x='6' y='10' width='20' height='12' rx='2' fill='%23fff'/%3E%3Crect x='9' y='13' width='6' height='6' fill='%23000'/%3E%3Crect x='17' y='13' width='6' height='6' fill='%23000'/%3E%3C/svg%3E" />
   <style>
     :root { --bg:#000; --fg:#fff; --dim:#8a8a8a; --line:#1c1c1c; }
     * { box-sizing: border-box; }
@@ -18,17 +19,62 @@
     h1 { margin:12px 0 0; font-size:36px; font-weight:700; letter-spacing:.01em; }
     .sub { margin-top:12px; color:var(--dim); font-size:13px; line-height:1.5; }
     .list { flex:1; }
-    a.game { display:flex; align-items:center; justify-content:space-between; gap:16px;
-             padding:26px 6px; border-bottom:1px solid var(--line);
-             text-decoration:none; color:inherit;
-             transition:background .18s ease, color .18s ease, padding .18s ease; }
-    a.game:hover { background:#fff; color:#000; padding-left:16px; }
-    .gname { font-size:22px; font-weight:600; letter-spacing:.01em; }
-    .gtag { margin-top:7px; font-size:10px; letter-spacing:.3em; text-transform:uppercase; color:var(--dim); }
-    a.game:hover .gtag { color:#000; opacity:.55; }
-    .meta { text-align:right; font-size:10px; letter-spacing:.2em; color:var(--dim);
-            text-transform:uppercase; white-space:nowrap; line-height:1.9; }
-    a.game:hover .meta { color:#000; opacity:.55; }
+    /* Game cards: ONE image layer, always the same artwork. At rest a mask
+       shows only its right part, fading into the black. On hover the mask
+       slides aside (mask-position 0% -> 100%), so the image itself extends
+       leftward until it covers the whole card — no swap, no zoom, one layer. */
+    a.game { position:relative; display:flex; align-items:center; justify-content:space-between; gap:16px;
+             padding:26px 18px 26px 6px; border-bottom:1px solid var(--line);
+             text-decoration:none; color:inherit; overflow:hidden; isolation:isolate;
+             transition:color .25s ease, padding .25s ease; }
+    a.game::before {
+             content:''; position:absolute; inset:0; z-index:-1; pointer-events:none;
+             background-image:linear-gradient(90deg, rgba(0,0,0,.88) 0%, rgba(0,0,0,.45) 48%, rgba(0,0,0,.16) 100%), var(--img);
+             background-size:cover; background-position:right center;
+             /* mask is 200% wide: its right half is fully opaque, its left half
+                fades out. Rest = window over the gradient's left half (peek on
+                the right of the card); hover = window over the right half
+                (the whole card), and the fade edge sweeps left in between. */
+             -webkit-mask-image:linear-gradient(90deg, transparent 0%, #000 30%, #000 100%);
+                     mask-image:linear-gradient(90deg, transparent 0%, #000 30%, #000 100%);
+             -webkit-mask-size:200% 100%; mask-size:200% 100%;
+             -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat;
+             -webkit-mask-position:0% 0%; mask-position:0% 0%;
+             filter:brightness(.88) saturate(.95);
+             transition:-webkit-mask-position .7s cubic-bezier(.22,1,.36,1),
+                         mask-position .7s cubic-bezier(.22,1,.36,1),
+                         filter .7s ease; }
+    a.game:hover::before, a.game:focus-visible::before {
+             -webkit-mask-position:100% 0%; mask-position:100% 0%;
+             filter:brightness(1) saturate(1); }
+    a.game:hover, a.game:focus-visible { color:#fff; padding-left:16px; }
+    .gname { position:relative; font-size:22px; font-weight:600; letter-spacing:.01em;
+             text-shadow:0 1px 12px rgba(0,0,0,.55); transition:text-shadow .3s; }
+    a.game:hover .gname { text-shadow:0 1px 16px rgba(0,0,0,.75); }
+    .gtag { margin-top:7px; font-size:10px; letter-spacing:.3em; text-transform:uppercase; color:var(--dim); transition:color .25s; }
+    a.game:hover .gtag { color:#e8e8e8; }
+    .meta { position:relative; text-align:right; font-size:10px; letter-spacing:.2em; color:var(--dim);
+            text-transform:uppercase; white-space:nowrap; line-height:1.9;
+            text-shadow:0 1px 6px rgba(0,0,0,.85), 0 0 2px rgba(0,0,0,.6); transition:color .25s; }
+    a.game:hover .meta { color:#ddd; }
+    /* Entrance: cards drift up in sequence on page load. */
+    .list a.game { animation:cardIn .7s cubic-bezier(.22,1,.36,1) backwards; }
+    .list a.game:nth-child(1) { animation-delay:.05s; }
+    .list a.game:nth-child(2) { animation-delay:.14s; }
+    .list a.game:nth-child(3) { animation-delay:.23s; }
+    @keyframes cardIn { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:none; } }
+    @media (max-width:560px) {
+      /* Stack: text goes left-aligned onto the dark side of the fade,
+         meta drops under the title instead of fighting the artwork. */
+      a.game { flex-direction:column; align-items:flex-start; gap:6px; padding:20px 16px 20px 6px; }
+      .meta { text-align:left; }
+      a.game:hover, a.game:focus-visible { padding-left:12px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      a.game::before { transition:none; }
+      .list a.game { animation:none; }
+      a.game, .gname, .gtag, .meta { transition:none; }
+    }
     footer { padding:26px 0 44px; color:var(--dim); font-size:11px; letter-spacing:.12em;
              display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; }
     .dot { display:inline-block; width:6px; height:6px; border-radius:50%; background:#2a2a2a;
@@ -47,21 +93,21 @@
     </header>
 
     <div class="list">
-      <a class="game" href="games/space-waves/">
+      <a class="game" href="games/space-waves/" style="--img:url('img/space-waves.jpg')">
         <div>
           <div class="gname">Space Waves</div>
           <div class="gtag">Endless Wave Runner</div>
         </div>
         <div class="meta">Unity WebGL<br/>Build 114<br/><span class="dot" id="dot-space-waves"></span><span id="st-space-waves">Checking…</span></div>
       </a>
-      <a class="game" href="games/traffic-rider/">
+      <a class="game" href="games/traffic-rider/" style="--img:url('img/traffic-rider.jpg')">
         <div>
           <div class="gname">Traffic Rider</div>
           <div class="gtag">First-Person Moto Racer</div>
         </div>
         <div class="meta">Unity WebGL<br/>Build 92<br/><span class="dot" id="dot-traffic-rider"></span><span id="st-traffic-rider">Checking…</span></div>
       </a>
-      <a class="game" href="games/subway-surfers/">
+      <a class="game" href="games/subway-surfers/" style="--img:url('img/subway-surfers.jpg')">
         <div>
           <div class="gname">Subway Surfers</div>
           <div class="gtag">Endless Runner — Aloha Hawaii</div>

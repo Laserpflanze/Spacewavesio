@@ -3,11 +3,14 @@
    cached at runtime, as each game itself downloads them — so nothing is ever
    downloaded twice and the tab never janks from a giant parallel pre-cache.
    Cache-first afterwards: every game boots from cache even offline. */
-var CACHE = 'space-waves-v14';
+var CACHE = 'space-waves-v16';
 var SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
+  './img/space-waves.jpg',
+  './img/traffic-rider.jpg',
+  './img/subway-surfers.jpg',
   './games/space-waves/index.html',
   './games/traffic-rider/index.html',
   /* Traffic Rider StreamingAssets: precached at install so every scene
@@ -70,6 +73,14 @@ var SHELL = [
   './games/subway-surfers/Build/morrow-local-20261121t194043z.framework.js',
   './games/subway-surfers/Build/morrow-local-20261121t194043z.data',
   './games/subway-surfers/Build/morrow-local-20261121t194043z.wasm',
+  /* Shared-build Addressables bundles that actually exist on the CDN (probed
+     2026-11-28: 3 of the 310 catalog entries). The second monoscripts +
+     unitybuiltinassets bundles serve other build variants; the Miami bundle
+     is that city's world content (MyTour lets you switch cities). Everything
+     else in the shared catalog is not hosted -> 404 -> never needed. */
+  './games/subway-surfers/StreamingAssets/aa/WebGL/084c560ebb1d255b7a81c55510739c2a_monoscripts_8600d117de206c84ed99c3a1398e1145.bundle',
+  './games/subway-surfers/StreamingAssets/aa/WebGL/084c560ebb1d255b7a81c55510739c2a_unitybuiltinassets_6cb4c9d498daab357bf8cea4a2639401.bundle',
+  './games/subway-surfers/StreamingAssets/aa/WebGL/64a5fa19373089fae9de8b33181ba83c.bundle',
   './games/subway-surfers/StreamingAssets/aa/catalog.bin',
   './games/subway-surfers/StreamingAssets/aa/settings.json',
   './games/subway-surfers/StreamingAssets/aa/WebGL/aloha-hawaii_monoscripts_b7dee14ef9ea0ed10736704693279ee3.bundle',
@@ -110,6 +121,38 @@ self.addEventListener('activate', function (e) {
 self.addEventListener('fetch', function (e) {
   if (e.request.method !== 'GET') return;
   var url = new URL(e.request.url);
+
+  /* Morrow CDN: the game's Reborn content pipeline fetches city content
+     (catalogs, scene bundles) from the ABSOLUTE assets.morrowplay.com url.
+     That path does NOT go through the wrapper's same-origin rewrite (it runs
+     outside the hooked fetch/XHR), and offline it dies with "TypeError:
+     Failed to fetch" -> UnityCache falls through -> the run/character load
+     hangs forever. Our mirror keeps the same paths at site root (/reborn/...)
+     and under the game dir (/games/subway-surfers/StreamingAssets/... for the
+     shared /builds/... files), so: intercept the cross-origin request and
+     serve the same PATHNAME from the cache; populate on first online fetch. */
+  if (url.hostname === 'assets.morrowplay.com') {
+    var SHARED = '/builds/shared/morrow-local-20261121t194043z/';
+    function mirrorPath(p) {
+      if (p.indexOf(SHARED) === 0) return '/games/subway-surfers/' + p.slice(SHARED.length);
+      return p;
+    }
+    e.respondWith(
+      caches.match(url.pathname, { ignoreSearch: true }).then(function (hit) {
+        return hit || caches.match(mirrorPath(url.pathname), { ignoreSearch: true });
+      }).then(function (hit) {
+        if (hit) return hit;
+        return fetch(e.request).then(function (resp) {
+          if (resp && resp.ok) {
+            var copy = resp.clone();
+            caches.open(CACHE).then(function (c) { c.put(url.pathname, copy); });
+          }
+          return resp;
+        });
+      }).catch(function () { throw 0; })
+    );
+    return;
+  }
 
   if (url.origin !== self.location.origin) return;
 

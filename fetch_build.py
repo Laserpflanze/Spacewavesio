@@ -426,6 +426,49 @@ def patch_subway(path):
         f.write(src)
 
 
+def fetch_shared_bundles():
+    """The shared build's aa/catalog.bin references ~310 Addressables bundles
+    (all cities/modes). Only a few are actually hosted on the CDN (verified
+    2026-11-28: 2x monoscripts, unitybuiltinassets, Miami world). The game
+    requests them from {RuntimePath}/WebGL/<name> on demand — a missing file
+    hangs whatever feature needs it. Parse the catalog after it is downloaded
+    and fetch every referenced bundle that exists, so new files the developer
+    ships are picked up automatically instead of hanging at runtime."""
+    catalog = "games/subway-surfers/StreamingAssets/aa/catalog.bin"
+    webgl_dir = "games/subway-surfers/StreamingAssets/aa/WebGL"
+    base = BASE_SS + "/StreamingAssets/aa/WebGL/"
+    if not os.path.exists(catalog):
+        print(f"WARN {catalog}: not present yet — shared bundle probe skipped",
+              file=sys.stderr)
+        return
+    with open(catalog, "rb") as f:
+        data = f.read()
+    import re
+    names = sorted(set(m.group().decode() for m in
+                       re.finditer(rb"[A-Za-z0-9_.-]{6,}\.bundle", data)))
+    os.makedirs(webgl_dir, exist_ok=True)
+    found = 0
+    for name in names:
+        dest = os.path.join(webgl_dir, name)
+        if os.path.exists(dest) and os.path.getsize(dest) > 0:
+            found += 1
+            continue
+        try:
+            raw = download(url=base + name, attempts=2)
+        except Exception:
+            continue  # not hosted — the 404 is expected for most entries
+        if not raw.startswith(b"UnityFS"):
+            print(f"WARN {dest}: unexpected content {raw[:8]!r} — skipped",
+                  file=sys.stderr)
+            continue
+        with open(dest, "wb") as f:
+            f.write(raw)
+        found += 1
+        print(f"OK   {dest}: {len(raw):,} bytes (shared catalog bundle)")
+    print(f"Shared aa/WebGL inventory: {found} bundle(s) hosted and mirrored "
+          f"out of {len(names)} catalog entries (the rest are 404 on the CDN).")
+
+
 def main():
     ok = True
     for slug, files in GAMES.items():
@@ -459,6 +502,7 @@ def main():
             patch_framework(f"games/{slug}/Build/framework.js")
         if slug == "subway-surfers":
             patch_subway(f"games/{slug}/Build/{SS_REL}.framework.js")
+            fetch_shared_bundles()
         if slug == "traffic-rider":
             probe_extras(slug)
 

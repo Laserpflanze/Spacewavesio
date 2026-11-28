@@ -30,13 +30,19 @@ at SITE ROOT (`/reborn/content/aloha-hawaii/...`).
 
 ```
 index.html                        ← loader (black/white dark mode)
-sw.js                             ← service worker (v14): precaches the shell,
+sw.js                             ← service worker (v16): precaches the shell,
                                      ALL Traffic Rider StreamingAssets
                                      (16 FMOD banks incl. 13 per-bike banks + 28
                                      Unity bundles: menu scene + every purchasable
                                      bike model; missing .bank requests fall back
                                      to a valid bank instead of hanging) and the
                                      complete Subway Surfers build + content
+                                     (incl. every shared aa/WebGL bundle hosted
+                                     on the CDN + all 3 aloha-hawaii content
+                                     files); cross-origin assets.morrowplay.com
+                                     requests are intercepted and served from
+                                     the cache mirror, so the Reborn content
+                                     pipeline also works offline
 manifest.webmanifest
 server.py                         ← static server, correct MIME + cache headers
 Dockerfile                        ← runs fetch_build.py at Railway build time

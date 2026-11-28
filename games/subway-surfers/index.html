@@ -3,22 +3,53 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b0d12">
+<meta name="theme-color" content="#000000">
 <title>Subway Surfers — Offline Arcade</title>
 <style>
-  html,body{margin:0;padding:0;height:100%;background:#0b0d12;overflow:hidden}
-  #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
-  canvas{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;touch-action:none;outline:none}
-  #loader{position:fixed;inset:0;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;
-    background:#0b0d12;color:#e8ecf4;font:600 15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
-    transition:opacity .4s;z-index:9}
-  #bar{width:min(60vw,320px);height:6px;border-radius:3px;background:#20242e;overflow:hidden}
-  #fill{height:100%;width:0;background:linear-gradient(90deg,#4da3ff,#9d6bff);transition:width .2s}
+  html,body{margin:0;padding:0;height:100%;background:#000;overflow:hidden}
+  #wrap{position:relative;width:100%;height:100%}
+  canvas{width:100%;height:100%;display:block;outline:none;touch-action:none}
+  /* Loader — same black/white minimal style as the other wrappers */
+  #loader{position:absolute;inset:0;z-index:2;background:#000;color:#fff;
+    display:flex;flex-direction:column;-webkit-font-smoothing:antialiased;
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Roboto,Helvetica,Arial,sans-serif}
+  .l-top{display:flex;justify-content:space-between;align-items:center;padding:26px 28px 0}
+  .l-back{color:#8a8a8a;text-decoration:none;font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+  .l-back:hover{color:#fff}
+  .l-eyebrow{color:#8a8a8a;font-size:11px;letter-spacing:.4em;text-transform:uppercase}
+  .l-center{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;
+    text-align:center;padding:0 24px calc(50% - 50vh)}
+  .l-pre{color:#8a8a8a;font-size:11px;letter-spacing:.4em;text-transform:uppercase}
+  .l-title{font-size:40px;font-weight:700;letter-spacing:.01em;margin:14px 0 0}
+  .l-tag{color:#8a8a8a;font-size:10px;letter-spacing:.3em;text-transform:uppercase;margin:12px 0 40px}
+  #bar{width:min(300px,64%);height:2px;background:#1c1c1c;overflow:hidden}
+  #fill{width:0%;height:100%;background:#fff;transition:width .2s}
+  #pct{margin-top:20px;font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:#8a8a8a;min-height:14px}
+  #err{color:#fff;white-space:pre-wrap;max-width:80%;text-align:center;font-size:13px;line-height:1.6;margin-top:18px}
+  #swbadge{margin-top:30px;font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:#4a4a4a;min-height:13px}
+  #reset{margin-top:14px;color:#8a8a8a;font-size:11px;letter-spacing:.1em;text-decoration:underline;cursor:pointer}
+  #reset:hover{color:#fff}
 </style>
 </head>
 <body>
-<div id="wrap"><canvas id="c" tabindex="0"></canvas></div>
-<div id="loader"><div>Loading Subway Surfers…</div><div id="bar"><div id="fill"></div></div></div>
+<div id="wrap"><canvas id="c" tabindex="0"></canvas>
+<div id="loader">
+  <div class="l-top">
+    <a class="l-back" href="/">&larr; Arcade</a>
+    <span class="l-eyebrow">Private Collection</span>
+  </div>
+  <div class="l-center">
+    <div class="l-pre">Now Loading</div>
+    <div class="l-title">Subway Surfers</div>
+    <div class="l-tag">Endless Runner — Aloha Hawaii</div>
+    <div id="bar"><div id="fill"></div></div>
+    <div id="pct">Downloading… 0%</div>
+    <div id="swbadge"></div>
+    <div id="err"></div>
+    <div id="reset">Stuck? Reset game files &amp; cache</div>
+  </div>
+</div>
+</div>
 <script>
 /* ---------------------------------------------------------------------------
    Offline launch bridge. Morrow's SPA normally injects
@@ -115,9 +146,58 @@ XMLHttpRequest.prototype.open = function (m, u) {
 };
 </script>
 <script>
+/* ---------------------------------------------------------------------------
+   Cap render resolution on very dense screens (same as the other wrappers):
+   DPR 3 on phones/tablets can freeze the tab; 2x stays sharp but is lighter.
+--------------------------------------------------------------------------- */
+(function () {
+  try {
+    var real = window.devicePixelRatio || 1;
+    var capped = Math.min(real, 2);
+    if (capped !== real) {
+      Object.defineProperty(window, 'devicePixelRatio', {
+        get: function () { return capped; }, configurable: true
+      });
+    }
+  } catch (e) {}
+})();
+
+/* ---- Keyboard relay (iPad Safari fix, same as the other wrappers) --------
+   Unity listens for keys on the canvas element only; on iPad Safari canvas
+   focus() is unreliable, so mirror every key event onto the canvas. */
+(function () {
+  try {
+    var canvas = document.getElementById('c');
+    function relay(type) {
+      return function (e) {
+        if (e.__arcadeRelayed || e.target === canvas) return;
+        var syn = new KeyboardEvent(type, {
+          key: e.key, code: e.code, location: e.location,
+          ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, altKey: e.altKey,
+          metaKey: e.metaKey, repeat: e.repeat,
+          bubbles: true, cancelable: true
+        });
+        try {
+          Object.defineProperty(syn, 'keyCode', { get: function () { return e.keyCode; } });
+          Object.defineProperty(syn, 'which', { get: function () { return e.which; } });
+        } catch (err) {}
+        syn.__arcadeRelayed = true;
+        canvas.dispatchEvent(syn);
+        if (e.keyCode >= 32 && e.keyCode <= 40) e.preventDefault();
+      };
+    }
+    ['keydown', 'keyup', 'keypress'].forEach(function (t) {
+      window.addEventListener(t, relay(t), true);
+    });
+  } catch (e) { console.warn('[keyboard relay] failed', e); }
+})();
+</script>
+<script>
 (function () {
   var canvas = document.getElementById('c');
   var fill = document.getElementById('fill');
+  var pct = document.getElementById('pct');
+  var err = document.getElementById('err');
   var loader = document.getElementById('loader');
   var config = {
     dataUrl: 'Build/morrow-local-20261121t194043z.data',
@@ -132,16 +212,84 @@ XMLHttpRequest.prototype.open = function (m, u) {
   s.src = config.frameworkUrl.replace('.framework.js', '.loader.js');
   s.onload = function () {
     createUnityInstance(canvas, config, function (p) {
-      if (fill) fill.style.width = Math.round(p * 100) + '%';
+      var v = Math.round(p * 100);
+      if (fill) fill.style.width = v + '%';
+      if (pct) pct.textContent = v >= 90
+        ? 'Starting game… (first boot can take a while)'
+        : 'Downloading… ' + v + '%';
     }).then(function () {
-      if (loader) { loader.style.opacity = '0'; setTimeout(function(){ loader.remove(); }, 450); }
+      if (loader) loader.remove();
       canvas.focus();
-    }).catch(function (err) {
-      if (loader) loader.textContent = 'Failed to start: ' + err;
+    }).catch(function (e2) {
+      if (pct) pct.textContent = '';
+      if (err) err.textContent = 'Failed to start: ' + (e2 && e2.message ? e2.message : e2);
     });
   };
   document.body.appendChild(s);
 })();
+
+/* ---- Offline cache (service worker at the site root) ----------------------
+   Same as the other wrappers: register the root SW and surface cache state.
+   This page used to rely on the arcade hub registering the SW — opening the
+   game directly on a wiped browser left it with no service worker at all. */
+var swbadge = document.getElementById('swbadge');
+function setBadge(t) { if (swbadge) swbadge.textContent = t; }
+function checkOfflineReady() {
+  if (!('caches' in window)) return;
+  caches.match('Build/morrow-local-20261121t194043z.wasm', { ignoreSearch: true }).then(function (hit) {
+    if (hit) setBadge('Offline-ready: all files cached');
+    else setTimeout(checkOfflineReady, 4000);
+  }).catch(function () { setTimeout(checkOfflineReady, 4000); });
+}
+if ('serviceWorker' in navigator) {
+  var __reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (__reloaded) return;
+    __reloaded = true;
+    if (navigator.serviceWorker.controller) location.reload();
+  });
+  navigator.serviceWorker.register('/sw.js').then(function (reg) {
+    if (navigator.serviceWorker.controller) checkOfflineReady();
+    reg.addEventListener('updatefound', function () {
+      var sw = reg.installing;
+      if (!sw) return;
+      sw.addEventListener('statechange', function () {
+        if (sw.state === 'activated') checkOfflineReady();
+      });
+    });
+  }).catch(function (e) { console.warn('[SW] registration failed:', e); });
+}
+
+/* ---- Emergency reset ------------------------------------------------------ */
+document.getElementById('reset').addEventListener('click', function () {
+  setBadge('Resetting caches…');
+  try {
+    if ('caches' in window) {
+      caches.keys().then(function (keys) {
+        keys.forEach(function (k) {
+          if (k.indexOf('space-waves') === 0 || k.indexOf('offline-arcade') === 0) caches.delete(k);
+        });
+      });
+    }
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(function (regs) {
+        regs.forEach(function (r) { r.unregister(); });
+      });
+    }
+    if (window.indexedDB) {
+      if (indexedDB.databases) {
+        indexedDB.databases().then(function (dbs) {
+          dbs.forEach(function (d) {
+            if (d.name && d.name.indexOf('UnityCache') === 0) indexedDB.deleteDatabase(d.name);
+          });
+        }).catch(function () {});
+      } else {
+        try { indexedDB.deleteDatabase('UnityCache_Unity_WebGL Player'); } catch (e) {}
+      }
+    }
+    setTimeout(function () { location.reload(); }, 1200);
+  } catch (e) { location.reload(); }
+});
 </script>
 </body>
 </html>
