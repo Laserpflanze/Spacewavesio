@@ -29,6 +29,54 @@
   #swbadge{margin-top:30px;font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:#4a4a4a;min-height:13px}
   #reset{margin-top:14px;color:#8a8a8a;font-size:11px;letter-spacing:.1em;text-decoration:underline;cursor:pointer}
   #reset:hover{color:#fff}
+  /* ---- In-game HUD: timer pill + settings menu (morrow-style) ---- */
+  #wrap{display:flex;align-items:center;justify-content:center}
+  .hud{position:absolute;z-index:3;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Roboto,Helvetica,Arial,sans-serif}
+  #timerpill{top:14px;left:14px;display:flex;align-items:baseline;gap:10px;padding:8px 14px;
+    background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.14);border-radius:999px;
+    color:#fff;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    font-variant-numeric:tabular-nums;cursor:pointer;user-select:none;-webkit-user-select:none;visibility:hidden}
+  #timerpill .t-time{font-size:18px;font-weight:700;letter-spacing:.02em}
+  #timerpill .t-state{font-size:9px;letter-spacing:.22em;text-transform:uppercase;color:#8a8a8a}
+  #timerpill[data-reason="coin"] .t-state{color:#ffd75e}
+  #timerpill[data-reason="death"] .t-state,
+  #timerpill[data-reason="run_end"] .t-state{color:#7fd67f}
+  #menubtn{top:12px;right:12px;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.14);
+    background:rgba(0,0,0,.55);color:#fff;font-size:15px;letter-spacing:.05em;line-height:1;
+    cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);visibility:hidden}
+  #menubtn:hover,#timerpill:hover{border-color:rgba(255,255,255,.4)}
+  #panel{position:absolute;top:58px;right:12px;z-index:4;width:min(340px,92vw);max-height:calc(100% - 76px);
+    overflow-y:auto;padding:18px 18px 14px;border-radius:14px;background:rgba(10,10,10,.92);
+    border:1px solid rgba(255,255,255,.14);color:#fff;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Roboto,Helvetica,Arial,sans-serif;
+    visibility:hidden;opacity:0;transform:translateY(-6px);transition:opacity .18s,transform .18s,visibility .18s}
+  #panel.open{visibility:visible;opacity:1;transform:none}
+  #panel h3{margin:0 0 10px;font-size:10px;letter-spacing:.32em;text-transform:uppercase;color:#8a8a8a;font-weight:600}
+  #panel section{margin:0 0 18px}
+  #panel section:last-child{margin-bottom:4px}
+  .p-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+  .p-head b{font-size:13px;letter-spacing:.14em;text-transform:uppercase}
+  #panel-close{background:none;border:none;color:#8a8a8a;font-size:20px;cursor:pointer;padding:0 4px}
+  #panel-close:hover{color:#fff}
+  .seg{display:flex;flex-wrap:wrap;gap:6px}
+  .seg button{flex:1 1 auto;min-width:64px;padding:7px 10px;border-radius:8px;cursor:pointer;
+    background:#1c1c1c;border:1px solid rgba(255,255,255,.12);color:#c8c8c8;font-size:11px;letter-spacing:.06em}
+  .seg button.on{background:#fff;color:#000;border-color:#fff;font-weight:600}
+  .seg button:hover:not(.on){border-color:rgba(255,255,255,.35);color:#fff}
+  .hint{margin:8px 0 0;font-size:10.5px;line-height:1.55;color:#8a8a8a;letter-spacing:.04em}
+  .row{display:flex;gap:6px;margin-top:10px}
+  .btn{flex:1;padding:8px 0;border-radius:8px;cursor:pointer;background:#1c1c1c;
+    border:1px solid rgba(255,255,255,.12);color:#fff;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+  .btn:hover{border-color:rgba(255,255,255,.35)}
+  .btn.wide{width:100%}
+  .chk{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:12px;color:#e0e0e0;cursor:pointer}
+  .chk input{accent-color:#fff}
+  #opt-stretch{width:100%;margin:10px 0 0;accent-color:#fff}
+  @media (max-width:640px){
+    #panel{top:auto;bottom:12px;right:8px;left:8px;width:auto;max-height:62%}
+    #timerpill{top:10px;left:10px}
+    #menubtn{top:10px;right:10px}
+  }
 </style>
 </head>
 <body>
@@ -49,10 +97,406 @@
     <div id="reset">Stuck? Reset game files &amp; cache</div>
   </div>
 </div>
+<div id="timerpill" class="hud" role="button" aria-label="Speedrun timer — click for settings">
+  <span class="t-time" id="tp-time">0:00.00</span>
+  <span class="t-state" id="tp-state">ready</span>
+</div>
+<button id="menubtn" class="hud" aria-label="Game settings" aria-haspopup="true">&#183;&#183;&#183;</button>
+<div id="panel" class="hud" role="dialog" aria-label="Game settings">
+  <div class="p-head"><b>Settings</b><button id="panel-close" aria-label="Close">&times;</button></div>
+  <section>
+    <h3>Speedrun Timer</h3>
+    <div class="seg" id="seg-timer">
+      <button data-v="auto">Auto</button>
+      <button data-v="manual">Manual</button>
+      <button data-v="off">Off</button>
+    </div>
+    <p class="hint">Auto: starts with every run and <b>stops when you touch a coin</b> or die, resumes after a
+      revive and resets at the menu — morrow style.</p>
+    <label class="chk"><input type="checkbox" id="opt-ms"><span>Show milliseconds</span></label>
+    <div class="row">
+      <button class="btn" id="t-start">Start</button>
+      <button class="btn" id="t-pause">Pause</button>
+      <button class="btn" id="t-reset">Reset</button>
+    </div>
+    <p class="hint" id="last-run">Last result: —</p>
+    <p class="hint">Hotkeys: T start/pause &middot; R reset</p>
+  </section>
+  <section>
+    <h3>Resolution</h3>
+    <div class="seg" id="seg-res">
+      <button data-v="native">Native</button>
+      <button data-v="960x540">960&times;540</button>
+      <button data-v="1280x720">720p</button>
+      <button data-v="1600x900">900p</button>
+      <button data-v="1920x1080">1080p</button>
+    </div>
+    <p class="hint">Custom render resolution — lower is lighter and chunkier; the image is scaled to fill the
+      screen. Native renders at your display's full sharpness.</p>
+  </section>
+  <section>
+    <h3>Stretch</h3>
+    <input type="range" id="opt-stretch" min="0" max="100" step="1" value="0" aria-label="Stretch amount">
+    <p class="hint" id="stretch-label">Off (1.00&times;)</p>
+  </section>
+  <section>
+    <button class="btn wide" id="opt-fs">Toggle fullscreen</button>
+  </section>
 </div>
 <script>
 /* ---------------------------------------------------------------------------
-   Offline launch bridge. Morrow's SPA normally injects
+   Morrow-style in-game HUD: automatic speedrun timer + settings menu.
+
+   Reverse engineered from morrowplay.com (their SubwayPlayerPage /
+   EnhancedPlayerPage / TimerOverlay chunks + the build's own framework):
+
+   * The reborn build ships a RebornTimerEventBridge: its framework.js exports
+     _RebornTimerEvent(name), which fires a window CustomEvent
+     "tro:unity-runtime-event" with detail.type = e.g. "reborn:runStarted",
+     "reborn:coinCollected", "reborn:playerDied", "reborn:runEnded",
+     "reborn:menuShown", "reborn:runResumed" (the full literal table lives in
+     the build's .data). Events are also buffered in
+     window.__troRebornRuntimeEvents (last 120).
+
+   * Morrow's timer store (TimerOverlay chunk) runs on those signals: new-run
+     resets + starts, pause reasons "coin"/"death" freeze the clock at the
+     moment it happened, resume continues, menu resets. We port that state
+     machine 1:1 (minus their relay/multiplayer clock sync).
+
+   * Resolution/stretch = morrow's model: Module.matchWebGLToCanvasSize=false
+     (the framework's _JS_SystemInfo_GetPreferredDevicePixelRatio then returns
+     1) so WE own canvas.width/height (the render backing store). The display
+     box keeps the aspect of the chosen resolution * (1 + stretch/100) — their
+     --game-stretch formula — so a stretched box shows a horizontally
+     stretched image, classic speedrun look.
+--------------------------------------------------------------------------- */
+(function () {
+  'use strict';
+  var LS_KEY = 'arcade.ss.hud.v1';
+  var S = { timerMode: 'auto', showMs: true, res: 'native', stretch: 0, lastMs: null, lastKind: '' };
+  try {
+    var saved = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
+    if (saved && typeof saved === 'object') {
+      if (saved.timerMode === 'auto' || saved.timerMode === 'manual' || saved.timerMode === 'off') S.timerMode = saved.timerMode;
+      S.showMs = saved.showMs !== false;
+      if (/^\d+x\d+$/.test(saved.res || '')) S.res = saved.res;
+      S.stretch = Math.max(0, Math.min(100, Number(saved.stretch) || 0));
+      if (Number.isFinite(saved.lastMs)) { S.lastMs = saved.lastMs; S.lastKind = String(saved.lastKind || ''); }
+    }
+  } catch (e) {}
+  function save() {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch (e) {}
+  }
+
+  var canvas = document.getElementById('c');
+  var wrap = document.getElementById('wrap');
+  var pill = document.getElementById('timerpill');
+  var tpTime = document.getElementById('tp-time');
+  var tpState = document.getElementById('tp-state');
+  var menubtn = document.getElementById('menubtn');
+  var panel = document.getElementById('panel');
+
+  /* ---- Render controller: resolution + stretch (morrow model) ---- */
+  function resDims() {
+    if (S.res === 'native') return null;
+    var p = S.res.split('x');
+    return { w: +p[0], h: +p[1] };
+  }
+  function layout() {
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var d = resDims();
+    var base = d ? d.w / d.h : vw / vh;
+    var disp = base * (1 + (S.stretch || 0) / 100);
+    var w = vw, h = vw / disp;
+    if (h > vh) { h = vh; w = vh * disp; }
+    canvas.style.width = w + 'px';
+    canvas.style.height = h + 'px';
+  }
+  /* After Unity boots we take ownership of the canvas backing store. The
+     instance accessors ignore every external write (Unity / emscripten /
+     Screen.SetResolution) so nobody fights us for the size. */
+  var locked = { w: 0, h: 0 }, canvasLocked = false, protoW = null, protoH = null;
+  function lockCanvasSize() {
+    if (canvasLocked) return;
+    protoW = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, 'width');
+    protoH = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, 'height');
+    Object.defineProperty(canvas, 'width', {
+      configurable: true, get: function () { return locked.w; },
+      set: function () { /* external writes ignored */ }
+    });
+    Object.defineProperty(canvas, 'height', {
+      configurable: true, get: function () { return locked.h; },
+      set: function () { /* external writes ignored */ }
+    });
+    canvasLocked = true;
+  }
+  function setBacking(w, h) {
+    if (locked.w !== w) { locked.w = w; if (protoW) protoW.set.call(canvas, w); else canvas.width = w; }
+    if (locked.h !== h) { locked.h = h; if (protoH) protoH.set.call(canvas, h); else canvas.height = h; }
+  }
+  function sizeRender() {
+    var d = resDims();
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w, h;
+    if (d) { w = d.w; h = d.h; }
+    else {
+      w = Math.max(2, Math.round((canvas.clientWidth || window.innerWidth) * dpr));
+      h = Math.max(2, Math.round((canvas.clientHeight || window.innerHeight) * dpr));
+    }
+    setBacking(w, h);
+  }
+  var rafOn = false;
+  function tick() {
+    if (!rafOn) return;
+    layout();
+    sizeRender();
+    /* keep the timer display live while a run is in progress */
+    if (T.phase === 'running' || T.phase === 'idle') {
+      var t = fmt(T.phase === 'idle' ? 0 : elapsed());
+      if (tpTime.textContent !== t) tpTime.textContent = t;
+    }
+    requestAnimationFrame(tick);
+  }
+  function applyRender() {
+    layout();
+    sizeRender();
+  }
+  window.addEventListener('resize', applyRender);
+
+  /* ---- Timer store (port of morrow's TimerOverlay state machine) ---- */
+  var T = { phase: 'idle', acc: 0, startedAt: null, reason: null };
+  function now() { return performance.now(); }
+  function elapsed() {
+    return Math.max(0, T.acc + (T.phase === 'running' && T.startedAt != null ? now() - T.startedAt : 0));
+  }
+  function fmt(ms) {
+    var total = Math.floor(ms / 1000);
+    var m = Math.floor(total / 60), s = total % 60;
+    var main = m + ':' + String(s).padStart(2, '0');
+    if (!S.showMs) return main;
+    return main + '.' + String(Math.floor((ms % 1000) / 10)).padStart(2, '0');
+  }
+  function paint() {
+    var ms = T.phase === 'idle' ? 0 : elapsed();
+    tpTime.textContent = fmt(ms);
+    var label = { idle: 'ready', running: '', paused: 'paused', finished: 'final' }[T.phase] || '';
+    if (T.phase === 'paused') {
+      label = { coin: 'stopped — coin', death: 'stopped — death', run_end: 'final', game: 'paused' }[T.reason] || 'paused';
+    }
+    tpState.textContent = label;
+    pill.dataset.reason = T.phase === 'paused' ? (T.reason || '') : (T.phase === 'finished' ? 'run_end' : '');
+  }
+  function setLast(ms, kind) {
+    S.lastMs = Math.round(ms); S.lastKind = kind; save();
+    lastRunEl.textContent = 'Last result: ' + fmt(ms) +
+      (kind === 'coin' ? ' (coin touch)' : kind === 'run_end' ? ' (run end)' : '');
+  }
+  function timerStart(tNow) {
+    if (T.phase === 'running') return;
+    var fresh = T.phase === 'idle' || T.phase === 'finished';
+    T.phase = 'running';
+    if (fresh) { T.acc = 0; T.startedAt = tNow; T.reason = null; }
+    else { T.startedAt = tNow; T.reason = null; }
+    paint();
+  }
+  function timerPause(reason, tNow) {
+    if (T.phase !== 'running') return;
+    T.acc = elapsed(); T.startedAt = null; T.phase = 'paused'; T.reason = reason || 'manual';
+    paint();
+  }
+  function timerResume(tNow) {
+    if (T.phase !== 'paused') return;
+    T.phase = 'running'; T.startedAt = tNow; T.reason = null;
+    paint();
+  }
+  function timerFinish(tNow, kind) {
+    var ms = elapsed();
+    if (T.phase === 'running') { T.acc = ms; T.startedAt = null; }
+    T.phase = 'paused'; T.reason = kind || 'run_end';
+    setLast(T.acc, kind || 'run_end');
+    paint();
+  }
+  function timerReset() {
+    T.phase = 'idle'; T.acc = 0; T.startedAt = null; T.reason = null;
+    paint();
+  }
+
+  var lastRunEl = document.getElementById('last-run');
+  if (S.lastMs != null) {
+    lastRunEl.textContent = 'Last result: ' + fmt(S.lastMs) +
+      (S.lastKind === 'coin' ? ' (coin touch)' : S.lastKind === 'run_end' ? ' (run end)' : '');
+  }
+
+  /* ---- Game event bridge (tro:unity-runtime-event / ring buffer) ---- */
+  var SIGNALS = [
+    'reborn:runStarted', 'reborn:runResumed', 'reborn:coinCollected',
+    'reborn:playerDied', 'reborn:saveMeShown', 'reborn:hoverboardUsed',
+    'reborn:runEnded', 'reborn:gameEnded', 'reborn:menuShown',
+    'reborn:menuReturning', 'reborn:pause', 'reborn:resume'
+  ];
+  function handleSignal(type) {
+    if (S.timerMode !== 'auto') return;
+    var tNow = now();
+    switch (type) {
+      case 'reborn:runStarted':
+        /* a new run always restarts the clock from zero (morrow's new-run) */
+        T.phase = 'running'; T.acc = 0; T.startedAt = tNow; T.reason = null;
+        paint();
+        break;
+      case 'reborn:coinCollected':
+        if (T.phase === 'running') timerPause('coin', tNow);
+        if (T.phase === 'paused') setLast(T.acc, 'coin');
+        break;
+      case 'reborn:playerDied':
+      case 'reborn:saveMeShown':
+        if (T.phase === 'running') timerPause('death', tNow);
+        break;
+      case 'reborn:runResumed':
+      case 'reborn:resume':
+        if (T.phase === 'paused' && T.reason !== 'coin') timerResume(tNow);
+        break;
+      case 'reborn:runEnded':
+      case 'reborn:gameEnded':
+        timerFinish(tNow, 'run_end');
+        break;
+      case 'reborn:menuShown':
+      case 'reborn:menuReturning':
+        timerReset();
+        break;
+    }
+  }
+  window.addEventListener('tro:unity-runtime-event', function (e) {
+    if (e && e.detail && e.detail.type) handleSignal(e.detail.type);
+  });
+  /* some builds also dispatch the literal event names — cheap insurance */
+  SIGNALS.forEach(function (n) {
+    window.addEventListener(n, function () { handleSignal(n); });
+  });
+
+  /* ---- Manual controls + hotkeys ---- */
+  document.getElementById('t-start').addEventListener('click', function () { timerStart(now()); });
+  document.getElementById('t-pause').addEventListener('click', function () {
+    if (T.phase === 'running') timerPause('manual', now());
+    else timerResume(now());
+  });
+  document.getElementById('t-reset').addEventListener('click', timerReset);
+  window.addEventListener('keydown', function (e) {
+    if (panelOpen() || e.__arcadeRelayed || e.target === canvas) return;
+    var k = String(e.key || '').toLowerCase();
+    if (k === 't') {
+      e.preventDefault();
+      if (T.phase === 'running') timerPause('manual', now());
+      else timerStart(now());
+    } else if (k === 'r') {
+      e.preventDefault();
+      timerReset();
+    }
+  });
+
+  /* ---- Settings menu ---- */
+  function panelOpen() { return panel.classList.contains('open'); }
+  function openPanel() { panel.classList.add('open'); menubtn.setAttribute('aria-expanded', 'true'); }
+  function closePanel() { panel.classList.remove('open'); menubtn.setAttribute('aria-expanded', 'false'); }
+  function togglePanel() { panelOpen() ? closePanel() : openPanel(); }
+  menubtn.addEventListener('click', togglePanel);
+  pill.addEventListener('click', togglePanel);
+  document.getElementById('panel-close').addEventListener('click', closePanel);
+  window.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && panelOpen()) { e.preventDefault(); closePanel(); }
+  });
+  /* morrow: right-click over the game opens the settings directly (desktop) */
+  canvas.addEventListener('contextmenu', function (e) {
+    e.preventDefault();
+    if (!panelOpen()) openPanel();
+  });
+  document.addEventListener('pointerdown', function (e) {
+    if (panelOpen() && !panel.contains(e.target) && e.target !== menubtn && e.target !== pill) closePanel();
+  }, true);
+
+  function segWire(id, get, set) {
+    var seg = document.getElementById(id);
+    function sync() {
+      seg.querySelectorAll('button').forEach(function (b) {
+        b.classList.toggle('on', b.dataset.v === get());
+      });
+    }
+    seg.querySelectorAll('button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        set(b.dataset.v); save(); sync(); applyRender();
+      });
+    });
+    sync();
+  }
+  segWire('seg-timer',
+    function () { return S.timerMode; },
+    function (v) {
+      S.timerMode = v;
+      pill.style.visibility = v === 'off' ? 'hidden' : 'visible';
+      if (v === 'auto') timerReset();
+    });
+  segWire('seg-res',
+    function () { return S.res; },
+    function (v) { S.res = v; });
+  var stretchInput = document.getElementById('opt-stretch');
+  var stretchLabel = document.getElementById('stretch-label');
+  function syncStretch() {
+    stretchInput.value = S.stretch;
+    stretchLabel.textContent = S.stretch === 0
+      ? 'Off (1.00\u00d7)'
+      : (1 + S.stretch / 100).toFixed(2) + '\u00d7 stretch';
+  }
+  stretchInput.addEventListener('input', function () {
+    S.stretch = Number(stretchInput.value) || 0;
+    save(); syncStretch(); applyRender();
+  });
+  syncStretch();
+  var msInput = document.getElementById('opt-ms');
+  msInput.checked = S.showMs;
+  msInput.addEventListener('change', function () {
+    S.showMs = msInput.checked; save(); paint();
+    if (S.lastMs != null) setLast(S.lastMs, S.lastKind);
+  });
+  document.getElementById('opt-fs').addEventListener('click', function () {
+    try {
+      if (document.fullscreenElement || document.webkitFullscreenElement) {
+        (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      } else {
+        (wrap.requestFullscreen || wrap.webkitRequestFullscreen).call(wrap);
+      }
+    } catch (e) {}
+    setTimeout(applyRender, 350);
+  });
+
+  /* initial paint + start hidden until the game is up */
+  paint();
+  if (S.timerMode !== 'off') pill.style.visibility = 'hidden';
+  layout();
+
+  /* ---- Public hook used by the boot script ---- */
+  window.__REBORN_HUD__ = {
+    onReady: function () {
+      lockCanvasSize();
+      applyRender();
+      rafOn = true;
+      requestAnimationFrame(tick);
+      pill.style.visibility = S.timerMode === 'off' ? 'hidden' : 'visible';
+      menubtn.style.visibility = 'visible';
+      /* replay events the game fired before we attached (ring buffer from
+         the framework's _RebornTimerEvent bridge) */
+      try {
+        (window.__troRebornRuntimeEvents || []).forEach(function (d) {
+          if (d && d.type) handleSignal(d.type);
+        });
+      } catch (e) {}
+    },
+    uiOpen: panelOpen
+  };
+})();
+</script>
+<script>
+/* ---------------------------------------------------------------------------
+   Offline launch bridge (part 2 — opening tag lives in the HUD script above).
+   Morrow's SPA normally injects
    window.__TAVVKKJ_REBORN_LAUNCH__ with an activate() that mirrors their
    ticket handshake. For the ANONYMOUS ("static") path everything is built
    client-side — we replicate their exact token format (see
@@ -171,6 +615,8 @@ XMLHttpRequest.prototype.open = function (m, u) {
     function relay(type) {
       return function (e) {
         if (e.__arcadeRelayed || e.target === canvas) return;
+        /* while the settings panel is open its own controls need the keys */
+        if (window.__REBORN_HUD__ && window.__REBORN_HUD__.uiOpen()) return;
         var syn = new KeyboardEvent(type, {
           key: e.key, code: e.code, location: e.location,
           ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, altKey: e.altKey,
@@ -204,6 +650,10 @@ XMLHttpRequest.prototype.open = function (m, u) {
     frameworkUrl: 'Build/morrow-local-20261121t194043z.framework.js',
     codeUrl: 'Build/morrow-local-20261121t194043z.wasm',
     streamingAssetsUrl: 'StreamingAssets',
+    /* Morrow-style resolution/stretch support: with this off, Unity never
+       syncs the canvas backing store to the CSS box (and reports DPR 1), so
+       the HUD script fully owns canvas.width/height (render resolution). */
+    matchWebGLToCanvasSize: false,
     companyName: 'Offline Arcade',
     productName: 'Subway Surfers',
     productVersion: '3.41.0'
@@ -219,6 +669,7 @@ XMLHttpRequest.prototype.open = function (m, u) {
         : 'Downloading… ' + v + '%';
     }).then(function () {
       if (loader) loader.remove();
+      if (window.__REBORN_HUD__) window.__REBORN_HUD__.onReady();
       canvas.focus();
     }).catch(function (e2) {
       if (pct) pct.textContent = '';
