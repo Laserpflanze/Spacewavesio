@@ -29,53 +29,137 @@
   #swbadge{margin-top:30px;font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:#4a4a4a;min-height:13px}
   #reset{margin-top:14px;color:#8a8a8a;font-size:11px;letter-spacing:.1em;text-decoration:underline;cursor:pointer}
   #reset:hover{color:#fff}
-  /* ---- In-game HUD: timer pill + settings menu (morrow-style) ---- */
+  /* ---- Morrow-style HUD: overlay host, timer face, settings panel ---- */
+  /* Display model: game-appearance-B2MNpaLF.css from morrowplay.com */
   #wrap{display:flex;align-items:center;justify-content:center}
-  .hud{position:absolute;z-index:3;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Roboto,Helvetica,Arial,sans-serif}
-  #timerpill{top:14px;left:14px;display:flex;align-items:baseline;gap:10px;padding:8px 14px;
-    background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.14);border-radius:999px;
-    color:#fff;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
-    font-variant-numeric:tabular-nums;cursor:pointer;user-select:none;-webkit-user-select:none;visibility:hidden}
-  #timerpill .t-time{font-size:18px;font-weight:700;letter-spacing:.02em}
-  #timerpill .t-state{font-size:9px;letter-spacing:.22em;text-transform:uppercase;color:#8a8a8a}
-  #timerpill[data-reason="coin"] .t-state{color:#ffd75e}
-  #timerpill[data-reason="death"] .t-state,
-  #timerpill[data-reason="run_end"] .t-state{color:#7fd67f}
-  #menubtn{top:12px;right:12px;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.14);
-    background:rgba(0,0,0,.55);color:#fff;font-size:15px;letter-spacing:.05em;line-height:1;
-    cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);visibility:hidden}
-  #menubtn:hover,#timerpill:hover{border-color:rgba(255,255,255,.4)}
-  #panel{position:absolute;top:58px;right:12px;z-index:4;width:min(340px,92vw);max-height:calc(100% - 76px);
-    overflow-y:auto;padding:18px 18px 14px;border-radius:14px;background:rgba(10,10,10,.92);
-    border:1px solid rgba(255,255,255,.14);color:#fff;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  [hidden]{display:none!important}
+  body:not([data-custom-resolution="1"]) #c{max-width:none;margin:0;width:100%!important;height:100%!important}
+  body[data-custom-resolution="1"]{--site-available-height:100vh}
+  @supports (height:100dvh){body[data-custom-resolution="1"]{--site-available-height:100dvh}}
+  body[data-custom-resolution="1"]{--game-base-width:min(100vw,calc(var(--site-available-height) * var(--game-display-aspect,var(--game-aspect))));--game-base-height:min(var(--site-available-height),calc(100vw / var(--game-display-aspect,var(--game-aspect))))}
+  body[data-custom-resolution="1"] #c{width:var(--game-base-width)!important;height:var(--game-base-height)!important;max-width:none}
+  /* Overlay host: TimerOverlay-DzYeNHov.css (.overlay-host / .overlay-viewport) */
+  #overlay-host{position:absolute;inset:0;z-index:20;pointer-events:none;color:#f5f5f5;
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Roboto,Helvetica,Arial,sans-serif}
+  #overlay-host[data-editing]{pointer-events:auto}
+  .overlay-viewport{z-index:2;left:calc(var(--overlay-x)*100%);top:calc(var(--overlay-y)*100%);
+    width:var(--overlay-width);height:var(--overlay-height);transform:scale(var(--overlay-scale));
+    transform-origin:0 0;pointer-events:none;position:absolute}
+  .overlay-viewport[data-anchor=top-center]{transform:translateX(-50%) scale(var(--overlay-scale))}
+  .overlay-viewport[data-anchor=top-right]{transform:translateX(-100%) scale(var(--overlay-scale))}
+  .overlay-viewport[data-anchor=center-left]{transform:translateY(-50%) scale(var(--overlay-scale))}
+  .overlay-viewport[data-anchor=center]{transform:translate(-50%,-50%) scale(var(--overlay-scale))}
+  .overlay-viewport[data-anchor=center-right]{transform:translate(-100%,-50%) scale(var(--overlay-scale))}
+  .overlay-viewport[data-anchor=bottom-left]{transform:translateY(-100%) scale(var(--overlay-scale))}
+  .overlay-viewport[data-anchor=bottom-center]{transform:translate(-50%,-100%) scale(var(--overlay-scale))}
+  .overlay-viewport[data-anchor=bottom-right]{transform:translate(-100%,-100%) scale(var(--overlay-scale))}
+  #overlay-host[data-editing] .overlay-viewport{pointer-events:auto;cursor:move}
+  #overlay-host[data-editing] .overlay-viewport:after{content:"";z-index:10;border-radius:calc(var(--timer-radius,0px) + 5px);pointer-events:none;border:1px dashed #ffffffbd;position:absolute;inset:-5px}
+  /* .timer-overlay + .timer-face + .timer-digits (verbatim metrics) */
+  .timer-overlay{isolation:isolate;border:var(--timer-border-width) solid var(--timer-border);
+    border-radius:var(--timer-radius);width:100%;height:100%;
+    box-shadow:0 16px var(--timer-shadow-blur) var(--timer-shadow),0 0 var(--timer-glow-blur) var(--timer-glow);
+    color:var(--timer-color);font-family:var(--timer-font);opacity:var(--timer-opacity);
+    transition:width var(--timer-motion) ease,height var(--timer-motion) ease,border-radius var(--timer-motion) ease,color .18s ease;
+    background:0 0;position:relative;overflow:hidden}
+  .timer-overlay:before{content:"";z-index:-1;background:var(--timer-background);
+    opacity:var(--timer-background-opacity,1);pointer-events:none;position:absolute;inset:0}
+  .timer-face{width:100%;height:100%;padding:var(--timer-padding-y) var(--timer-padding-x);display:grid}
+  .timer-face--morrow{grid-template-rows:minmax(0,1fr);align-items:center}
+  .timer-face--morrow[data-state-label]{grid-template-rows:auto minmax(0,1fr) auto;row-gap:2px}
+  .timer-face__state{color:color-mix(in srgb,var(--timer-color) 66%,transparent);align-items:center;gap:7px;
+    font-size:calc(10px * var(--overlay-content-scale,1));font-weight:650;line-height:1;display:flex}
+  .timer-face__state i{aspect-ratio:1;background:var(--timer-accent);border-radius:50%;width:5px}
+  .timer-face__digits{align-items:center;width:100%;min-width:0;height:100%;min-height:0;display:flex}
+  .timer-digits{align-items:baseline;justify-content:var(--timer-align);min-width:0;color:var(--timer-color);
+    font-size:var(--timer-size);font-weight:var(--timer-weight);font-variant-numeric:tabular-nums lining-nums;
+    letter-spacing:var(--timer-tracking);line-height:var(--timer-line-height);white-space:nowrap;display:flex;
+    font-style:var(--timer-font-style,normal);transform:translateY(var(--timer-nudge,0px));
+    opacity:var(--timer-number-opacity,1);-webkit-text-stroke:var(--timer-outline-width,0px) var(--timer-outline-color,transparent);
+    paint-order:stroke fill}
+  .timer-digits__main{align-items:baseline;display:flex}
+  .timer-digits__main>span{place-items:center;min-width:.56em;display:inline-grid}
+  .timer-digits__main>i{place-items:center;width:.35em;font-style:normal;display:inline-grid;position:relative}
+  .timer-digits__main>i[data-separator=morrow]{color:#0000}
+  .timer-digits__main>i[data-separator=morrow]:before,.timer-digits__main>i[data-separator=morrow]:after{content:"";aspect-ratio:1;background:var(--timer-accent);width:.14em;position:absolute;left:50%;transform:translate(-50%) rotate(45deg)}
+  .timer-digits__main>i[data-separator=morrow]:before{top:30%}
+  .timer-digits__main>i[data-separator=morrow]:after{bottom:22%}
+  .timer-digits__fraction{color:var(--timer-fraction);font-size:calc(var(--timer-size)*var(--timer-fraction-size));font-weight:var(--timer-weight);letter-spacing:0}
+  .timer-face--livesplit{align-items:center;padding:0 7px 0 0}
+  .timer-face--livesplit .timer-digits{text-shadow:1px 1px 1px #00000080,2px 2px 1px #00000080;justify-content:flex-end;width:100%;padding-top:4px}
+  .timer-face--livesplit .timer-digits__main>span{min-width:.54em}
+  .timer-face__rail{background:color-mix(in srgb,var(--timer-accent) 20%,transparent);height:2px;display:block;overflow:hidden}
+  .timer-face__rail i{background:var(--timer-accent);transform-origin:0;width:18%;height:100%;transition:width var(--timer-motion) ease;display:block}
+  .timer-overlay[data-phase=running] .timer-face__rail i{width:62%}
+  .timer-overlay[data-phase=finished] .timer-face__rail i{width:100%}
+  @keyframes timer-reset{50%{opacity:.35;transform:translateY(8px)}}
+  .timer-overlay[data-phase=resetting] .timer-digits{animation:timer-reset .18s ease-out}
+  /* Morrow player menu button + overlay edit pill (.overlay-host__edit) */
+  #menubtn{position:absolute;top:12px;right:12px;z-index:30;width:38px;height:38px;border-radius:999px;
+    border:1px solid #3a3a3a;background:#080808d1;color:#f5f5f5;font-size:15px;line-height:1;cursor:pointer;
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);visibility:hidden}
+  #menubtn:hover{border-color:#6a6a6a}
+  #edit-pill{position:absolute;bottom:18px;right:18px;z-index:30;color:#f5f5f5;cursor:pointer;pointer-events:auto;
+    background:#080808d1;border:1px solid #3a3a3a;border-radius:999px;min-height:42px;padding:0 16px;
+    font:700 .72rem -apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Roboto,Helvetica,Arial,sans-serif;
+    opacity:.18;transition:opacity .18s,transform .18s;visibility:hidden}
+  #overlay-host:hover #edit-pill,#edit-pill:focus-visible,#edit-pill[data-active]{opacity:1}
+  /* Settings panel: morrow settings-page components (.settings-*, .resolution-*) */
+  #panel{position:absolute;top:58px;right:12px;z-index:40;width:min(380px,94vw);
+    max-height:calc(100% - 76px);overflow-y:auto;border-radius:16px;background:#0c0c0ecc;
+    border:1px solid #26262b;color:#f5f5f5;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
     font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Roboto,Helvetica,Arial,sans-serif;
     visibility:hidden;opacity:0;transform:translateY(-6px);transition:opacity .18s,transform .18s,visibility .18s}
   #panel.open{visibility:visible;opacity:1;transform:none}
-  #panel h3{margin:0 0 10px;font-size:10px;letter-spacing:.32em;text-transform:uppercase;color:#8a8a8a;font-weight:600}
-  #panel section{margin:0 0 18px}
-  #panel section:last-child{margin-bottom:4px}
-  .p-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
-  .p-head b{font-size:13px;letter-spacing:.14em;text-transform:uppercase}
+  .p-head{display:flex;justify-content:space-between;align-items:center;padding:16px 18px 12px;border-bottom:1px solid #1d1d22}
+  .p-head b{font-size:.85rem;font-weight:650;letter-spacing:.02em}
   #panel-close{background:none;border:none;color:#8a8a8a;font-size:20px;cursor:pointer;padding:0 4px}
   #panel-close:hover{color:#fff}
-  .seg{display:flex;flex-wrap:wrap;gap:6px}
-  .seg button{flex:1 1 auto;min-width:64px;padding:7px 10px;border-radius:8px;cursor:pointer;
-    background:#1c1c1c;border:1px solid rgba(255,255,255,.12);color:#c8c8c8;font-size:11px;letter-spacing:.06em}
-  .seg button.on{background:#fff;color:#000;border-color:#fff;font-weight:600}
-  .seg button:hover:not(.on){border-color:rgba(255,255,255,.35);color:#fff}
-  .hint{margin:8px 0 0;font-size:10.5px;line-height:1.55;color:#8a8a8a;letter-spacing:.04em}
-  .row{display:flex;gap:6px;margin-top:10px}
-  .btn{flex:1;padding:8px 0;border-radius:8px;cursor:pointer;background:#1c1c1c;
-    border:1px solid rgba(255,255,255,.12);color:#fff;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
-  .btn:hover{border-color:rgba(255,255,255,.35)}
-  .btn.wide{width:100%}
-  .chk{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:12px;color:#e0e0e0;cursor:pointer}
-  .chk input{accent-color:#fff}
-  #opt-stretch{width:100%;margin:10px 0 0;accent-color:#fff}
+  .sec{padding:16px 18px;border-bottom:1px solid #1d1d22}
+  .sec:last-child{border-bottom:none}
+  .sec>h3{margin:0 0 3px;font-size:.72rem;font-weight:650;letter-spacing:.1em;text-transform:uppercase;color:#9a9aa0}
+  .sec>header p{margin:0 0 14px;font-size:.72rem;line-height:1.5;color:#74747c}
+  .m-toggle{border:1px solid #26262b;cursor:pointer;border-radius:12px;align-items:center;gap:12px;min-height:44px;
+    padding:0 14px;display:flex;margin-top:10px;width:100%}
+  .m-toggle input{opacity:0;pointer-events:none;position:absolute}
+  .m-toggle>span{background:#3a3a40;border-radius:99px;width:34px;height:20px;transition:background .2s;position:relative;flex:none}
+  .m-toggle>span:after{content:"";aspect-ratio:1;background:#0c0c0e;width:14px;transition:transform .25s;border-radius:50%;position:absolute;top:3px;left:3px}
+  .m-toggle input:checked+span{background:#f5f5f5}
+  .m-toggle input:checked+span:after{transform:translate(14px)}
+  .m-toggle b{font-size:.78rem;font-weight:580}
+  .m-label{display:block;margin:14px 0 8px;font-size:.72rem;font-weight:600;color:#9a9aa0}
+  .resolution-presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .resolution-presets button{border:1px solid #26262b;min-height:40px;color:#a5a5ac;cursor:pointer;background:0 0;
+    border-radius:10px;font-size:.72rem;transition:border-color .2s,color .2s;font-family:inherit}
+  .resolution-presets button:hover{border-color:#4a4a52;color:#f5f5f5}
+  .resolution-presets button.is-selected{border-color:#f5f5f5;background:#17171d;color:#f5f5f5}
+  .resolution-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .resolution-field{color:#9a9aa0;gap:6px;font-size:.72rem;font-weight:600;display:grid}
+  .resolution-field input{border:1px solid #26262b;background:#151518;width:100%;min-height:42px;color:#f5f5f5;
+    font:inherit;font-variant-numeric:tabular-nums;border-radius:10px;padding:0 12px;font-size:.85rem;font-weight:500}
+  .resolution-field input:focus{border-color:#f5f5f5;outline:2px solid #f5f5f5;outline-offset:-2px}
+  .m-range{width:100%;accent-color:#f5f5f5}
+  .range-row{display:flex;align-items:center;gap:10px;margin-top:10px}
+  .range-row>span{font-size:.72rem;font-weight:600;color:#9a9aa0;white-space:nowrap;flex:none;min-width:86px}
+  .range-row output{font-size:.72rem;color:#f5f5f5;min-width:38px;text-align:right;font-variant-numeric:tabular-nums}
+  .seg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .seg3 button{border:1px solid #26262b;min-height:36px;color:#a5a5ac;cursor:pointer;background:0 0;border-radius:9px;font-size:.7rem;font-family:inherit}
+  .seg3 button.is-selected{border-color:#f5f5f5;background:#17171d;color:#f5f5f5}
+  .shortcut-grid{display:grid;gap:8px;margin-top:10px}
+  .shortcut-row{display:grid;grid-template-columns:88px 1fr;gap:8px;align-items:center}
+  .shortcut-row>span{font-size:.72rem;font-weight:600;color:#9a9aa0}
+  .shortcut-capture{border:1px solid #26262b;background:#151518;color:#f5f5f5;min-height:38px;cursor:pointer;
+    border-radius:9px;padding:6px 10px;font:600 .72rem -apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Roboto,Helvetica,Arial,sans-serif;
+    overflow-wrap:anywhere;text-align:left}
+  .shortcut-capture[aria-pressed=true]{outline:2px solid #f5f5f5;outline-offset:2px}
+  .p-btn{border:1px solid #26262b;background:#151518;color:#f5f5f5;min-height:40px;cursor:pointer;border-radius:10px;
+    padding:8px 12px;font:600 .72rem -apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Roboto,Helvetica,Arial,sans-serif;width:100%}
+  .p-btn:hover{border-color:#4a4a52}
+  .m-hint{margin:10px 0 0;font-size:.66rem;line-height:1.55;color:#6a6a72}
   @media (max-width:640px){
     #panel{top:auto;bottom:12px;right:8px;left:8px;width:auto;max-height:62%}
-    #timerpill{top:10px;left:10px}
     #menubtn{top:10px;right:10px}
+    #edit-pill{bottom:12px;right:12px}
   }
 </style>
 </head>
@@ -97,137 +181,485 @@
     <div id="reset">Stuck? Reset game files &amp; cache</div>
   </div>
 </div>
-<div id="timerpill" class="hud" role="button" aria-label="Speedrun timer — click for settings">
-  <span class="t-time" id="tp-time">0:00.00</span>
-  <span class="t-state" id="tp-state">ready</span>
+<div id="overlay-host">
+  <div id="timer-viewport" class="overlay-viewport" data-anchor="top-right">
+    <div id="timer-overlay" class="timer-overlay" data-preset="morrow" data-phase="idle">
+      <div class="timer-face timer-face--morrow" id="timer-face">
+        <div class="timer-face__state" id="timer-state" hidden><i></i><span id="timer-state-text"></span></div>
+        <div class="timer-face__digits"><div class="timer-digits" id="timer-digits"></div></div>
+        <div class="timer-face__rail" id="timer-rail" hidden><i></i></div>
+      </div>
+    </div>
+  </div>
+  <button id="edit-pill" aria-label="Edit overlay position">Edit overlay</button>
 </div>
-<button id="menubtn" class="hud" aria-label="Game settings" aria-haspopup="true">&#183;&#183;&#183;</button>
-<div id="panel" class="hud" role="dialog" aria-label="Game settings">
+<button id="menubtn" aria-label="Game settings" aria-haspopup="true">&#183;&#183;&#183;</button>
+<div id="panel" role="dialog" aria-label="Game settings">
   <div class="p-head"><b>Settings</b><button id="panel-close" aria-label="Close">&times;</button></div>
-  <section>
-    <h3>Speedrun Timer</h3>
-    <div class="seg" id="seg-timer">
+  <div class="sec">
+    <h3>Timer</h3>
+    <p>Morrow-style speedrun timer. Automation starts it with every run and stops it when you touch a coin.</p>
+    <div class="resolution-presets" id="preset-choice">
+      <button data-v="morrow">Morrow</button>
+      <button data-v="livesplit">LiveSplit</button>
+    </div>
+    <label class="m-toggle"><input type="checkbox" id="cfg-timer-enabled"><span></span><b>Show timer</b></label>
+    <label class="m-toggle"><input type="checkbox" id="cfg-auto-enabled"><span></span><b>Automatic timing</b></label>
+    <label class="m-toggle"><input type="checkbox" id="cfg-auto-start"><span></span><b>Start on gameplay</b></label>
+    <span class="m-label">When you touch a coin</span>
+    <div class="seg3" id="cfg-on-coin">
+      <button data-v="pause">Stop timer</button>
+      <button data-v="ignore">Keep running</button>
+    </div>
+    <span class="m-label">When you die</span>
+    <div class="seg3" id="cfg-on-death">
+      <button data-v="pause">Stop timer</button>
+      <button data-v="ignore">Keep running</button>
+    </div>
+    <span class="m-label">When the run ends</span>
+    <div class="seg3" id="cfg-on-run-end">
+      <button data-v="finish">Show final time</button>
+      <button data-v="ignore">Keep running</button>
+    </div>
+    <span class="m-label">Display</span>
+    <div class="resolution-presets" id="cfg-format">
       <button data-v="auto">Auto</button>
-      <button data-v="manual">Manual</button>
-      <button data-v="off">Off</button>
+      <button data-v="h:mm:ss">h:mm:ss</button>
+      <button data-v="hh:mm:ss">hh:mm:ss</button>
+      <button data-v="mm:ss">mm:ss</button>
     </div>
-    <p class="hint">Auto: starts with every run and <b>stops when you touch a coin</b> or die, resumes after a
-      revive and resets at the menu — morrow style.</p>
-    <label class="chk"><input type="checkbox" id="opt-ms"><span>Show milliseconds</span></label>
-    <div class="row">
-      <button class="btn" id="t-start">Start</button>
-      <button class="btn" id="t-pause">Pause</button>
-      <button class="btn" id="t-reset">Reset</button>
+    <label class="m-toggle"><input type="checkbox" id="cfg-ms"><span></span><b>Show milliseconds</b></label>
+    <span class="m-label">Fraction digits</span>
+    <div class="seg3" id="cfg-frac">
+      <button data-v="1">1</button>
+      <button data-v="2">2</button>
+      <button data-v="3">3</button>
     </div>
-    <p class="hint" id="last-run">Last result: —</p>
-    <p class="hint">Hotkeys: T start/pause &middot; R reset</p>
-  </section>
-  <section>
+    <label class="m-toggle"><input type="checkbox" id="cfg-leading-zero"><span></span><b>Leading zero (0:07)</b></label>
+    <label class="m-toggle"><input type="checkbox" id="cfg-state-label"><span></span><b>State label &amp; rail</b></label>
+    <span class="m-label">Alignment</span>
+    <div class="seg3" id="cfg-align">
+      <button data-v="left">Left</button>
+      <button data-v="center">Center</button>
+      <button data-v="right">Right</button>
+    </div>
+    <span class="m-label">Separator</span>
+    <div class="seg3" id="cfg-separator">
+      <button data-v=":">Colon</button>
+      <button data-v=".">Period</button>
+      <button data-v="morrow">Morrow</button>
+    </div>
+    <div class="range-row"><span>Size</span><input type="range" class="m-range" id="cfg-scale" min="0.5" max="2.5" step="0.05"><output id="out-scale"></output></div>
+    <div class="range-row"><span>Opacity</span><input type="range" class="m-range" id="cfg-opacity" min="0" max="1" step="0.01"><output id="out-opacity"></output></div>
+    <div class="range-row"><span>Background</span><input type="range" class="m-range" id="cfg-bg" min="0" max="1" step="0.01"><output id="out-bg"></output></div>
+    <div class="range-row"><span>Border</span><input type="range" class="m-range" id="cfg-border" min="0" max="1" step="0.01"><output id="out-border"></output></div>
+    <label class="m-toggle"><input type="checkbox" id="cfg-italic"><span></span><b>Italic numbers</b></label>
+    <button class="p-btn" id="btn-reset-pos" style="margin-top:12px">Reset timer position</button>
+  </div>
+  <div class="sec">
+    <h3>Shortcuts</h3>
+    <p>Click a button and press any key combination. Morrow defaults: Numpad 1 / 2 / 3 / 8.</p>
+    <label class="m-toggle"><input type="checkbox" id="cfg-keys-enabled"><span></span><b>Shortcuts enabled</b></label>
+    <div class="shortcut-grid">
+      <div class="shortcut-row"><span>Start / finish</span><button class="shortcut-capture" data-act="startShortcut">Numpad1</button></div>
+      <div class="shortcut-row"><span>Pause / resume</span><button class="shortcut-capture" data-act="pauseShortcut">Numpad2</button></div>
+      <div class="shortcut-row"><span>Reset</span><button class="shortcut-capture" data-act="resetShortcut">Numpad3</button></div>
+      <div class="shortcut-row"><span>Undo finish</span><button class="shortcut-capture" data-act="undoShortcut">Numpad8</button></div>
+      <div class="shortcut-row"><span>Edit overlays</span><button class="shortcut-capture" data-act="editShortcut">Ctrl+Shift+O</button></div>
+    </div>
+    <label class="m-toggle"><input type="checkbox" id="cfg-prevent-game-input"><span></span><b>Don't send shortcuts to the game</b></label>
+    <label class="m-toggle"><input type="checkbox" id="cfg-double-tap"><span></span><b>Double-tap protection</b></label>
+    <div class="range-row"><span>Key delay</span><input type="range" class="m-range" id="cfg-delay" min="0" max="60" step="0.25"><output id="out-delay"></output></div>
+  </div>
+  <div class="sec">
     <h3>Resolution</h3>
-    <div class="seg" id="seg-res">
-      <button data-v="native">Native</button>
-      <button data-v="960x540">960&times;540</button>
-      <button data-v="1280x720">720p</button>
-      <button data-v="1600x900">900p</button>
-      <button data-v="1920x1080">1080p</button>
+    <p>Render the game at a fixed resolution, like Morrow's game settings. The image is scaled to fill the screen.</p>
+    <label class="m-toggle"><input type="checkbox" id="cfg-custom-res"><span></span><b>Custom game resolution</b></label>
+    <div class="resolution-presets" id="res-presets" style="margin-top:12px">
+      <button data-w="608" data-h="1080">608 &times; 1080</button>
+      <button data-w="405" data-h="720">405 &times; 720</button>
+      <button data-w="1280" data-h="720">1280 &times; 720</button>
+      <button data-w="1920" data-h="1080">1920 &times; 1080</button>
     </div>
-    <p class="hint">Custom render resolution — lower is lighter and chunkier; the image is scaled to fill the
-      screen. Native renders at your display's full sharpness.</p>
-  </section>
-  <section>
-    <h3>Stretch</h3>
-    <input type="range" id="opt-stretch" min="0" max="100" step="1" value="0" aria-label="Stretch amount">
-    <p class="hint" id="stretch-label">Off (1.00&times;)</p>
-  </section>
-  <section>
-    <button class="btn wide" id="opt-fs">Toggle fullscreen</button>
-  </section>
+    <div class="resolution-fields">
+      <label class="resolution-field"><span>Width</span><input type="number" inputmode="numeric" min="320" max="3840" id="res-w"></label>
+      <label class="resolution-field"><span>Height</span><input type="number" inputmode="numeric" min="240" max="2160" id="res-h"></label>
+    </div>
+    <span class="m-label">Stretch</span>
+    <div class="range-row"><span>Amount</span><input type="range" class="m-range" id="cfg-stretch" min="0" max="100" step="1"><output id="out-stretch"></output></div>
+    <label class="m-toggle"><input type="checkbox" id="cfg-stretch-enabled"><span></span><b>Stretch enabled</b></label>
+    <p class="m-hint">Stretch widens the displayed image (Morrow applies it together with a custom resolution).</p>
+    <button class="p-btn" id="btn-fs" style="margin-top:12px">Toggle fullscreen</button>
+  </div>
 </div>
 <script>
 /* ---------------------------------------------------------------------------
-   Morrow-style in-game HUD: automatic speedrun timer + settings menu.
+   Morrow-style HUD: verbatim port of morrowplay's timer overlay system and
+   game display settings.
 
-   Reverse engineered from morrowplay.com (their SubwayPlayerPage /
-   EnhancedPlayerPage / TimerOverlay chunks + the build's own framework):
-
-   * The reborn build ships a RebornTimerEventBridge: its framework.js exports
-     _RebornTimerEvent(name), which fires a window CustomEvent
-     "tro:unity-runtime-event" with detail.type = e.g. "reborn:runStarted",
-     "reborn:coinCollected", "reborn:playerDied", "reborn:runEnded",
-     "reborn:menuShown", "reborn:runResumed" (the full literal table lives in
-     the build's .data). Events are also buffered in
-     window.__troRebornRuntimeEvents (last 120).
-
-   * Morrow's timer store (TimerOverlay chunk) runs on those signals: new-run
-     resets + starts, pause reasons "coin"/"death" freeze the clock at the
-     moment it happened, resume continues, menu resets. We port that state
-     machine 1:1 (minus their relay/multiplayer clock sync).
-
-   * Resolution/stretch = morrow's model: Module.matchWebGLToCanvasSize=false
-     (the framework's _JS_SystemInfo_GetPreferredDevicePixelRatio then returns
-     1) so WE own canvas.width/height (the render backing store). The display
-     box keeps the aspect of the chosen resolution * (1 + stretch/100) — their
-     --game-stretch formula — so a stretched box shows a horizontally
-     stretched image, classic speedrun look.
+   Sources (morrowplay.com assets, reverse engineered):
+   * TimerPersistence-TlSxAzRu.js  — config schema + all preset defaults
+     (morrow / livesplit / floating-clock / android-stopwatch) and the merge
+     validators. We ship the morrow + livesplit presets verbatim.
+   * TimerOverlay-DtpIr___.js      — the store state machine (new-run /
+     start / pause / resume / finish / reset / undo-finish), the format
+     function, the DOM digit renderer (diamond colon separators, live rAF
+     updates only while running, width stabilizer).
+   * TimerOverlay-DzYeNHov.css     — overlay/host CSS (copied in <style>).
+   * game-appearance + gameStretch — the resolution/stretch model:
+     --game-stretch always set; --game-aspect and --game-display-aspect only
+     when a custom resolution is on; canvas display box = contain-fit of the
+     display aspect. Stretch only affects the picture with custom resolution,
+     exactly like Morrow.
+   * SettingsPage-8oGQNoIn.js      — resolution UI (presets 608x1080 /
+     405x720 / 1280x720 / 1920x1080, width 320-3840, height 240-2160 fields)
+     and the stretch slider (0-100).
+   * TimerBehaviorControls         — hotkey shortcuts (Numpad defaults),
+     prevent-game-input, double-tap prevention, delay seconds.
+   The game side needs no patching: the build's own RebornTimerEventBridge
+   fires tro:unity-runtime-event CustomEvents (reborn:runStarted,
+   reborn:coinCollected, reborn:playerDied, reborn:runEnded, ...).
 --------------------------------------------------------------------------- */
 (function () {
   'use strict';
-  var LS_KEY = 'arcade.ss.hud.v1';
-  var S = { timerMode: 'auto', showMs: true, res: 'native', stretch: 0, lastMs: null, lastKind: '' };
+
+  /* =============== preferences (morrow.prefs:v1) =============== */
+  var P = {
+    customResolution: false,
+    resolutionWidth: 1280,
+    resolutionHeight: 720,
+    stretchEnabled: false,
+    stretchAmount: 0
+  };
   try {
-    var saved = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
-    if (saved && typeof saved === 'object') {
-      if (saved.timerMode === 'auto' || saved.timerMode === 'manual' || saved.timerMode === 'off') S.timerMode = saved.timerMode;
-      S.showMs = saved.showMs !== false;
-      if (/^\d+x\d+$/.test(saved.res || '')) S.res = saved.res;
-      S.stretch = Math.max(0, Math.min(100, Number(saved.stretch) || 0));
-      if (Number.isFinite(saved.lastMs)) { S.lastMs = saved.lastMs; S.lastKind = String(saved.lastKind || ''); }
+    var savedP = JSON.parse(localStorage.getItem('morrow.prefs:v1') || '{}');
+    if (savedP && typeof savedP === 'object') {
+      P.customResolution = savedP.customResolution === true;
+      if (Number.isFinite(savedP.resolutionWidth)) P.resolutionWidth = Math.max(320, Math.min(3840, Math.round(savedP.resolutionWidth)));
+      if (Number.isFinite(savedP.resolutionHeight)) P.resolutionHeight = Math.max(240, Math.min(2160, Math.round(savedP.resolutionHeight)));
+      P.stretchEnabled = savedP.stretchEnabled === true;
+      P.stretchAmount = Math.max(0, Math.min(100, Number(savedP.stretchAmount) || 0));
     }
   } catch (e) {}
-  function save() {
-    try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch (e) {}
+  function savePrefs() {
+    try { localStorage.setItem('morrow.prefs:v1', JSON.stringify(P)); } catch (e) {}
   }
 
+  /* =============== timer config (morrow.timer:v1) =============== */
+  /* Defaults are verbatim from TimerPersistence (typography base, controls,
+     automation and the morrow/livesplit preset configs). */
+  var TYPO_BASE = { italic: false, outlineWidth: 0, outlineColor: '#000000', outlineOpacity: 1, verticalNudge: 0, digitGradient: true, opacity: 1 };
+  var CONTROLS_DEF = { enabled: true, editShortcut: 'Ctrl+Shift+O', startShortcut: 'Numpad1', pauseShortcut: 'Numpad2', resetShortcut: 'Numpad3', undoShortcut: 'Numpad8', preventGameInput: true, doubleTapPrevention: true, delaySeconds: 0, passThroughWhileRunning: false };
+  var AUTOMATION_DEF = { enabled: true, startOnGameplay: true, onCoin: 'pause', onDeath: 'pause', onRunEnd: 'finish' };
+
+  var MORROW_CONFIG = {
+    schemaVersion: 1, id: 'timer-main', name: 'Timer', enabled: true, presentation: 'morrow',
+    preset: { id: 'morrow', revision: 3, modified: false },
+    placement: { anchor: 'top-right', x: .96, y: .08, width: 212, height: 48, scale: 1, paddingX: 10, paddingY: 2, locked: false },
+    appearance: {
+      opacity: 1,
+      background: { opacity: .42, followTimerColor: false, mode: 'solid', color: '#000000', gradientAngle: 180, stops: [{ id: 'morrow-1', color: '#0a0a0d', position: 0 }, { id: 'morrow-2', color: '#17171d', position: 1 }] },
+      borderColor: '#ffffff', borderOpacity: .14, borderWidth: 1, radius: 8,
+      shadowColor: '#000000', shadowOpacity: .22, shadowBlur: 28,
+      glowColor: '#ffffff', glowOpacity: 0, glowBlur: 0
+    },
+    typography: Object.assign({}, TYPO_BASE, { fontId: 'century-gothic', customFontAssetId: null, fallback: '"Century Gothic", Calibri, "Segoe UI", Arial, sans-serif', weight: 800, size: 31, fractionSize: .48, lineHeight: 1, letterSpacing: 0 }),
+    display: { format: 'auto', separator: ':', showHours: true, showMilliseconds: true, fractionDigits: 2, leadingZero: true, alignment: 'right', showStateLabel: false },
+    stateStyles: {
+      idle: { opacity: 1, color: '#c2c2c2', fractionColor: '#c2c2c2', accentColor: '#c2c2c2' },
+      running: { opacity: 1, color: '#ffffff', fractionColor: '#ffffff', accentColor: '#ffffff' },
+      paused: { opacity: 1, color: '#c2c2c2', fractionColor: '#c2c2c2', accentColor: '#c2c2c2' },
+      finished: { opacity: 1, color: '#ffffff', fractionColor: '#ffffff', accentColor: '#ffffff' }
+    },
+    motion: { preset: 'quiet', intensity: .25, duration: 180 },
+    controls: Object.assign({}, CONTROLS_DEF),
+    automation: Object.assign({}, AUTOMATION_DEF)
+  };
+
+  var LIVESPLIT_CONFIG = (function () {
+    var c = JSON.parse(JSON.stringify(MORROW_CONFIG));
+    c.preset = { id: 'livesplit', revision: 2, modified: false };
+    c.presentation = 'livesplit';
+    c.placement = Object.assign({}, MORROW_CONFIG.placement, { width: 252, height: 50, paddingX: 7, paddingY: 0 });
+    c.appearance = JSON.parse(JSON.stringify(MORROW_CONFIG.appearance));
+    c.appearance.background.opacity = 1; c.appearance.background.mode = 'solid'; c.appearance.background.color = '#000000'; c.appearance.background.stops = [];
+    c.appearance.borderColor = '#000000'; c.appearance.borderOpacity = 1; c.appearance.borderWidth = 0; c.appearance.radius = 0;
+    c.appearance.shadowOpacity = .5; c.appearance.shadowBlur = 2; c.appearance.glowOpacity = 0; c.appearance.glowBlur = 0;
+    c.typography = Object.assign({}, TYPO_BASE, { fontId: 'century-gothic', customFontAssetId: null, fallback: '"Century Gothic", Calibri, "Segoe UI", Arial, sans-serif', weight: 700, size: 43.75, fractionSize: .7, lineHeight: 1, letterSpacing: 0 });
+    c.display = { format: 'auto', separator: ':', showHours: true, showMilliseconds: true, fractionDigits: 2, leadingZero: false, alignment: 'right', showStateLabel: false };
+    c.stateStyles = {
+      idle: { opacity: 1, color: '#7a7a7a', fractionColor: '#7a7a7a', accentColor: '#7a7a7a' },
+      running: { opacity: 1, color: '#29cc54', fractionColor: '#29cc54', accentColor: '#29cc54' },
+      paused: { opacity: 1, color: '#7a7a7a', fractionColor: '#7a7a7a', accentColor: '#7a7a7a' },
+      finished: { opacity: 1, color: '#16a6ff', fractionColor: '#16a6ff', accentColor: '#16a6ff' }
+    };
+    c.motion = { preset: 'none', intensity: 0, duration: 0 };
+    return c;
+  })();
+
+  var C = JSON.parse(JSON.stringify(MORROW_CONFIG));
+  try {
+    var savedC = JSON.parse(localStorage.getItem('morrow.timer:v1') || '{}');
+    if (savedC && typeof savedC === 'object' && savedC.presentation) {
+      ['id', 'name', 'enabled', 'presentation', 'preset', 'placement', 'appearance', 'typography', 'display', 'stateStyles', 'motion', 'controls', 'automation'].forEach(function (k) {
+        if (savedC[k] !== undefined) C[k] = savedC[k];
+      });
+    }
+  } catch (e) {}
+  function saveConfig() {
+    try { localStorage.setItem('morrow.timer:v1', JSON.stringify(C)); } catch (e) {}
+  }
+  function deepMerge(defaults, saved) {
+    /* like morrow's m(): keep saved values that validate, else defaults */
+    var out = JSON.parse(JSON.stringify(defaults));
+    Object.keys(saved || {}).forEach(function (k) { out[k] = saved[k]; });
+    return out;
+  }
+
+  /* =============== timer store (port of morrow's store class) =============== */
+  function storeInit() { return { phase: 'idle', automationPhase: 'off', accumulatedMs: 0, startedAt: null, pauseReason: null, runKey: null, lastSignal: null, sequence: 0 }; }
+  var T = storeInit();
+  var clock = function () { return performance.now(); };
+  function getElapsed(n) {
+    return Math.max(0, T.accumulatedMs + (T.phase === 'running' && T.startedAt != null ? n - T.startedAt : 0));
+  }
+  function tUpdate(patch) {
+    var changed = false;
+    for (var k in patch) { if (T[k] !== patch[k]) { T[k] = patch[k]; changed = true; } }
+    if (changed) paint();
+    return changed;
+  }
+  function dispatch(action, opts) {
+    opts = opts || {};
+    var n = clock(), r = T.phase;
+    var auto = opts.automatic === true;
+    if (action === 'undo-finish') {
+      if (r !== 'finished') return;
+      tUpdate({ phase: 'running', startedAt: n, pauseReason: null, automationPhase: T.automationPhase === 'off' ? 'off' : 'manual-override' });
+    } else if (action === 'new-run') {
+      if (opts.runKey && opts.runKey === T.runKey && r === 'running') return;
+      tUpdate({ phase: 'running', accumulatedMs: 0, startedAt: n, pauseReason: null, runKey: opts.runKey || 'manual-' + Date.now(), sequence: T.sequence + 1, automationPhase: auto ? 'active' : T.automationPhase });
+    } else if (action === 'start') {
+      if (r === 'running') return;
+      if (r === 'paused') { dispatch('resume', opts); return; }
+      var fresh = r === 'finished' || !T.runKey;
+      tUpdate({ phase: 'running', accumulatedMs: r === 'finished' ? 0 : T.accumulatedMs, startedAt: n, pauseReason: null, runKey: opts.runKey || (fresh ? 'manual-' + Date.now() : T.runKey), sequence: T.sequence + (fresh ? 1 : 0), automationPhase: auto ? 'active' : T.automationPhase });
+    } else if (action === 'pause') {
+      if (r === 'paused' && T.pauseReason === 'pause' && auto && (opts.reason === 'coin' || opts.reason === 'death')) {
+        tUpdate({ pauseReason: opts.reason }); return;
+      }
+      if (r !== 'running') return;
+      tUpdate({ phase: 'paused', accumulatedMs: getElapsed(n), startedAt: null, pauseReason: opts.reason || 'manual', automationPhase: auto ? 'active' : (T.automationPhase === 'off' ? 'off' : 'manual-override') });
+    } else if (action === 'resume') {
+      if (r !== 'paused') return;
+      tUpdate({ phase: 'running', startedAt: n, pauseReason: null, automationPhase: auto ? 'active' : (T.automationPhase === 'off' ? 'off' : 'manual-override') });
+    } else if (action === 'finish') {
+      if (r !== 'running' && r !== 'paused') return;
+      tUpdate({ phase: 'finished', accumulatedMs: getElapsed(n), startedAt: null, pauseReason: null, automationPhase: auto ? 'active' : T.automationPhase });
+    } else if (action === 'reset') {
+      if (r === 'resetting') return;
+      tUpdate({ phase: 'resetting', accumulatedMs: 0, startedAt: null, pauseReason: null, runKey: null, sequence: T.sequence + 1 });
+      window.setTimeout(function () { if (T.phase === 'resetting') tUpdate({ phase: 'idle' }); }, 190);
+    }
+  }
+
+  /* =============== format function (verbatim port) =============== */
+  function fmt(ms, cfg) {
+    var d = cfg.display;
+    var i = Math.max(0, Number.isFinite(ms) ? ms : 0);
+    var a = Math.floor(i / 1000), o = a % 60, s = Math.floor(a / 60), c = s % 60, l = Math.floor(s / 60);
+    var u = d.format === 'h:mm:ss' || d.format === 'hh:mm:ss';
+    var w = d.showHours && (u || l > 0);
+    var f = w || d.format !== 'auto' || s > 0;
+    var p = d.separator === '.' ? '.' : ':';
+    var m = d.format === 'hh:mm:ss' ? String(l).padStart(2, '0') : String(l);
+    var h = w ? String(c).padStart(2, '0') : (d.leadingZero ? String(s).padStart(2, '0') : String(s));
+    var g = (f || d.leadingZero) ? String(o).padStart(2, '0') : String(o);
+    var main = w ? m + p + h + p + g : (f ? h + p + g : g);
+    var v = d.fractionDigits === 1 ? 100 : d.fractionDigits === 2 ? 10 : 1;
+    var fraction = d.showMilliseconds ? String(Math.floor(i % 1000 / v)).padStart(d.fractionDigits, '0') : '';
+    return { main: main, fraction: fraction };
+  }
+
+  /* =============== game event bridge =============== */
+  function handleSignal(type) {
+    if (!C.automation.enabled) return;
+    switch (type) {
+      case 'reborn:runStarted':
+        if (C.automation.startOnGameplay) dispatch('new-run', { runKey: 'run-' + Math.round(clock()), automatic: true });
+        break;
+      case 'reborn:coinCollected':
+        if (C.automation.onCoin === 'pause') dispatch('pause', { reason: 'coin', automatic: true });
+        break;
+      case 'reborn:playerDied':
+      case 'reborn:saveMeShown':
+        if (C.automation.onDeath === 'pause') dispatch('pause', { reason: 'death', automatic: true });
+        break;
+      case 'reborn:runResumed':
+      case 'reborn:resume':
+        dispatch('resume', { automatic: true });
+        break;
+      case 'reborn:runEnded':
+      case 'reborn:gameEnded':
+        if (C.automation.onRunEnd === 'finish') dispatch('finish', { automatic: true });
+        break;
+      case 'reborn:pause':
+        dispatch('pause', { reason: 'pause', automatic: true });
+        break;
+    }
+  }
+  window.addEventListener('tro:unity-runtime-event', function (e) {
+    if (e && e.detail && e.detail.type) handleSignal(e.detail.type);
+  });
+  ['reborn:runStarted', 'reborn:runResumed', 'reborn:coinCollected', 'reborn:playerDied',
+   'reborn:saveMeShown', 'reborn:runEnded', 'reborn:gameEnded', 'reborn:menuShown',
+   'reborn:menuReturning', 'reborn:pause', 'reborn:resume'].forEach(function (n) {
+    window.addEventListener(n, function () { handleSignal(n); });
+  });
+
+  /* =============== DOM refs =============== */
   var canvas = document.getElementById('c');
   var wrap = document.getElementById('wrap');
-  var pill = document.getElementById('timerpill');
-  var tpTime = document.getElementById('tp-time');
-  var tpState = document.getElementById('tp-state');
+  var host = document.getElementById('overlay-host');
+  var viewport = document.getElementById('timer-viewport');
+  var overlayEl = document.getElementById('timer-overlay');
+  var faceEl = document.getElementById('timer-face');
+  var digitsEl = document.getElementById('timer-digits');
+  var mainEl = document.createElement('span');
+  mainEl.className = 'timer-digits__main';
+  digitsEl.appendChild(mainEl);
+  var stateEl = document.getElementById('timer-state');
+  var stateText = document.getElementById('timer-state-text');
+  var railEl = document.getElementById('timer-rail');
   var menubtn = document.getElementById('menubtn');
   var panel = document.getElementById('panel');
+  var editPill = document.getElementById('edit-pill');
+  /* width stabilizer (morrow's zeroed-measure trick) */
+  var measure = document.createElement('span');
+  measure.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;pointer-events:none;left:-9999px;top:-9999px';
+  digitsEl.appendChild(measure);
+  var fracSpan = document.createElement('span');
+  fracSpan.className = 'timer-digits__fraction';
+  digitsEl.appendChild(fracSpan);
 
-  /* ---- Render controller: resolution + stretch (morrow model) ---- */
-  function resDims() {
-    if (S.res === 'native') return null;
-    var p = S.res.split('x');
-    return { w: +p[0], h: +p[1] };
+  /* =============== digit renderer (port of morrow's T/w) =============== */
+  function setText(el, text) {
+    var n = el.firstChild;
+    if (n && n.nodeType === 3 && n === el.lastChild) {
+      if (n.nodeValue !== text) n.nodeValue = text;
+    } else el.textContent = text;
   }
-  function layout() {
-    var vw = window.innerWidth, vh = window.innerHeight;
-    var d = resDims();
-    var base = d ? d.w / d.h : vw / vh;
-    var disp = base * (1 + (S.stretch || 0) / 100);
-    var w = vw, h = vw / disp;
-    if (h > vh) { h = vh; w = vh * disp; }
-    canvas.style.width = w + 'px';
-    canvas.style.height = h + 'px';
+  function renderMain(el, main, separator) {
+    var kids = el.children;
+    var ok = kids.length === main.length && Array.prototype.every.call(main, function (ch, i) {
+      var isSep = ch === ':' || ch === '.';
+      var a = kids[i];
+      return a && a.tagName === (isSep ? 'I' : 'SPAN') && (!isSep || a.dataset.separator === separator);
+    });
+    if (ok) {
+      for (var i = 0; i < main.length; i++) setText(kids[i], main[i]);
+      return;
+    }
+    var frag = [];
+    for (var j = 0; j < main.length; j++) {
+      var ch2 = main[j];
+      var el2 = document.createElement(ch2 === ':' || ch2 === '.' ? 'i' : 'span');
+      el2.textContent = ch2;
+      if (ch2 === ':' || ch2 === '.') el2.dataset.separator = separator;
+      frag.push(el2);
+    }
+    el.replaceChildren.apply(el, frag);
   }
-  /* After Unity boots we take ownership of the canvas backing store. The
-     instance accessors ignore every external write (Unity / emscripten /
-     Screen.SetResolution) so nobody fights us for the size. */
+
+  /* =============== style application (morrow var model) =============== */
+  function styleState() { return C.stateStyles[T.phase === 'resetting' ? 'idle' : T.phase] || C.stateStyles.idle; }
+  function backgroundCss() {
+    var bg = C.appearance.background;
+    if (bg.mode === 'gradient' && bg.stops && bg.stops.length) {
+      var stops = bg.stops.slice().sort(function (a, b) { return a.position - b.position; })
+        .map(function (st) { return st.color + ' ' + Math.round(st.position * 100) + '%'; }).join(', ');
+      return 'linear-gradient(' + (bg.gradientAngle || 180) + 'deg, ' + stops + ')';
+    }
+    return bg.color;
+  }
+  var STATE_LABELS = { idle: 'Ready', running: 'Running', paused: 'Paused', finished: 'Finished', resetting: 'Ready' };
+  function paint() {
+    var st = styleState();
+    var typo = C.typography, app = C.appearance, disp = C.display, pl = C.placement;
+    var s = document.createElement('style'); /* cheap var applier, rebuilt per paint */
+    s.id = 'timer-vars';
+    var prev = document.getElementById('timer-vars');
+    if (prev) prev.remove();
+    var css = '#timer-viewport{--overlay-width:' + pl.width + 'px;--overlay-height:' + pl.height + 'px;--overlay-scale:' + pl.scale + ';--overlay-x:' + pl.x + ';--overlay-y:' + pl.y + ';--overlay-content-scale:' + pl.scale + '}' +
+      '#timer-overlay{--timer-border:' + app.borderColor + ';--timer-border-width:' + app.borderWidth + 'px;--timer-radius:' + app.radius + 'px;' +
+      '--timer-shadow:' + app.shadowColor + Math.round(app.shadowOpacity * 255).toString(16).padStart(2, '0') + ';--timer-shadow-blur:' + app.shadowBlur + 'px;' +
+      '--timer-glow:' + app.glowColor + Math.round(app.glowOpacity * 255).toString(16).padStart(2, '0') + ';--timer-glow-blur:' + app.glowBlur + 'px;' +
+      '--timer-opacity:' + app.opacity + ';--timer-color:' + st.color + ';--timer-fraction:' + st.fractionColor + ';--timer-accent:' + st.accentColor + ';' +
+      '--timer-font:' + typo.fallback + ';--timer-weight:' + typo.weight + ';--timer-size:calc(' + typo.size + 'px * var(--overlay-content-scale,1));' +
+      '--timer-fraction-size:' + typo.fractionSize + ';--timer-line-height:' + typo.lineHeight + ';--timer-tracking:' + typo.letterSpacing + 'em;' +
+      '--timer-align:' + (disp.alignment === 'right' ? 'flex-end' : disp.alignment === 'center' ? 'center' : 'flex-start') + ';' +
+      '--timer-font-style:' + (typo.italic ? 'italic' : 'normal') + ';--timer-nudge:' + (typo.verticalNudge || 0) + 'px;' +
+      '--timer-number-opacity:' + st.opacity + ';--timer-outline-width:' + (typo.outlineWidth || 0) + 'px;--timer-outline-color:' + (typo.outlineColor || '#000000') + ';' +
+      '--timer-background:' + backgroundCss() + ';--timer-background-opacity:' + app.background.opacity + ';' +
+      '--timer-padding-x:' + pl.paddingX + 'px;--timer-padding-y:' + pl.paddingY + 'px;' +
+      '--timer-motion:' + C.motion.duration + 'ms}';
+    s.textContent = css;
+    document.head.appendChild(s);
+    overlayEl.dataset.preset = C.presentation;
+    overlayEl.dataset.phase = T.phase;
+    if (C.presentation === 'livesplit') faceEl.classList.add('timer-face--livesplit');
+    else faceEl.classList.remove('timer-face--livesplit');
+    if (disp.showStateLabel) {
+      stateEl.hidden = false;
+      railEl.hidden = false;
+      faceEl.dataset.stateLabel = '';
+      stateText.textContent = STATE_LABELS[T.phase] || '';
+    } else {
+      stateEl.hidden = true; railEl.hidden = true;
+      if (faceEl.dataset.stateLabel) delete faceEl.dataset.stateLabel;
+    }
+    if (pl.anchor === 'free') viewport.removeAttribute('data-anchor');
+    else viewport.setAttribute('data-anchor', pl.anchor);
+    var ms = fmt(T.phase === 'idle' || T.phase === 'resetting' ? 0 : getElapsed(clock()), C);
+    renderMain(mainEl, ms.main, C.display.separator);
+    setText(fracSpan, ms.fraction ? '.' + ms.fraction : '');
+    stabilizeWidth(ms);
+    host.style.display = C.enabled ? '' : 'none';
+  }
+  function stabilizeWidth(ms) {
+    measure.style.font = paintFont();
+    measure.textContent = ms.main.replace(/\d/g, '0') + ':' + '0'.repeat(C.display.fractionDigits || 0);
+    var w = measure.offsetWidth;
+    digitsEl.style.minWidth = w > 0 ? w + 'px' : '';
+  }
+  function paintFont() {
+    var typo = C.typography;
+    return typo.italic + ' ' + typo.weight + ' ' + (typo.size * (C.placement.scale || 1)) + 'px ' + typo.fallback;
+  }
+
+  /* =============== render loop (rAF only while running, like morrow) =============== */
+  var rafId = 0;
+  function frame() {
+    if (T.phase === 'running') {
+      var i = getElapsed(clock());
+      var t = fmt(i, C);
+      renderMain(mainEl, t.main, C.display.separator);
+      setText(fracSpan, t.fraction ? '.' + t.fraction : '');
+      stabilizeWidth(t);
+    }
+    sizeRender();
+    rafId = requestAnimationFrame(frame);
+  }
+  function ensureLoop() { if (!rafId) rafId = requestAnimationFrame(frame); }
+
+  /* =============== canvas backing (resolution control) =============== */
   var locked = { w: 0, h: 0 }, canvasLocked = false, protoW = null, protoH = null;
   function lockCanvasSize() {
     if (canvasLocked) return;
     protoW = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, 'width');
     protoH = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, 'height');
-    Object.defineProperty(canvas, 'width', {
-      configurable: true, get: function () { return locked.w; },
-      set: function () { /* external writes ignored */ }
-    });
-    Object.defineProperty(canvas, 'height', {
-      configurable: true, get: function () { return locked.h; },
-      set: function () { /* external writes ignored */ }
-    });
+    Object.defineProperty(canvas, 'width', { configurable: true, get: function () { return locked.w; }, set: function () {} });
+    Object.defineProperty(canvas, 'height', { configurable: true, get: function () { return locked.h; }, set: function () {} });
     canvasLocked = true;
   }
   function setBacking(w, h) {
@@ -235,263 +667,299 @@
     if (locked.h !== h) { locked.h = h; if (protoH) protoH.set.call(canvas, h); else canvas.height = h; }
   }
   function sizeRender() {
-    var d = resDims();
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
     var w, h;
-    if (d) { w = d.w; h = d.h; }
+    if (P.customResolution) { w = P.resolutionWidth; h = P.resolutionHeight; }
     else {
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
       w = Math.max(2, Math.round((canvas.clientWidth || window.innerWidth) * dpr));
       h = Math.max(2, Math.round((canvas.clientHeight || window.innerHeight) * dpr));
     }
     setBacking(w, h);
   }
-  var rafOn = false;
-  function tick() {
-    if (!rafOn) return;
-    layout();
+  function applyPrefs() {
+    var body = document.body;
+    var r = P.stretchEnabled ? 1 + Math.max(0, Math.min(100, P.stretchAmount)) / 100 : 1;
+    body.style.setProperty('--game-stretch', String(r));
+    if (P.customResolution) {
+      body.dataset.customResolution = '1';
+      var aspect = P.resolutionWidth / P.resolutionHeight;
+      body.style.setProperty('--game-aspect', String(aspect));
+      body.style.setProperty('--game-display-aspect', String(aspect * r));
+    } else {
+      delete body.dataset.customResolution;
+      body.style.removeProperty('--game-aspect');
+      body.style.removeProperty('--game-display-aspect');
+    }
     sizeRender();
-    /* keep the timer display live while a run is in progress */
-    if (T.phase === 'running' || T.phase === 'idle') {
-      var t = fmt(T.phase === 'idle' ? 0 : elapsed());
-      if (tpTime.textContent !== t) tpTime.textContent = t;
-    }
-    requestAnimationFrame(tick);
   }
-  function applyRender() {
-    layout();
-    sizeRender();
-  }
-  window.addEventListener('resize', applyRender);
+  window.addEventListener('resize', sizeRender);
 
-  /* ---- Timer store (port of morrow's TimerOverlay state machine) ---- */
-  var T = { phase: 'idle', acc: 0, startedAt: null, reason: null };
-  function now() { return performance.now(); }
-  function elapsed() {
-    return Math.max(0, T.acc + (T.phase === 'running' && T.startedAt != null ? now() - T.startedAt : 0));
-  }
-  function fmt(ms) {
-    var total = Math.floor(ms / 1000);
-    var m = Math.floor(total / 60), s = total % 60;
-    var main = m + ':' + String(s).padStart(2, '0');
-    if (!S.showMs) return main;
-    return main + '.' + String(Math.floor((ms % 1000) / 10)).padStart(2, '0');
-  }
-  function paint() {
-    var ms = T.phase === 'idle' ? 0 : elapsed();
-    tpTime.textContent = fmt(ms);
-    var label = { idle: 'ready', running: '', paused: 'paused', finished: 'final' }[T.phase] || '';
-    if (T.phase === 'paused') {
-      label = { coin: 'stopped — coin', death: 'stopped — death', run_end: 'final', game: 'paused' }[T.reason] || 'paused';
-    }
-    tpState.textContent = label;
-    pill.dataset.reason = T.phase === 'paused' ? (T.reason || '') : (T.phase === 'finished' ? 'run_end' : '');
-  }
-  function setLast(ms, kind) {
-    S.lastMs = Math.round(ms); S.lastKind = kind; save();
-    lastRunEl.textContent = 'Last result: ' + fmt(ms) +
-      (kind === 'coin' ? ' (coin touch)' : kind === 'run_end' ? ' (run end)' : '');
-  }
-  function timerStart(tNow) {
-    if (T.phase === 'running') return;
-    var fresh = T.phase === 'idle' || T.phase === 'finished';
-    T.phase = 'running';
-    if (fresh) { T.acc = 0; T.startedAt = tNow; T.reason = null; }
-    else { T.startedAt = tNow; T.reason = null; }
-    paint();
-  }
-  function timerPause(reason, tNow) {
-    if (T.phase !== 'running') return;
-    T.acc = elapsed(); T.startedAt = null; T.phase = 'paused'; T.reason = reason || 'manual';
-    paint();
-  }
-  function timerResume(tNow) {
-    if (T.phase !== 'paused') return;
-    T.phase = 'running'; T.startedAt = tNow; T.reason = null;
-    paint();
-  }
-  function timerFinish(tNow, kind) {
-    var ms = elapsed();
-    if (T.phase === 'running') { T.acc = ms; T.startedAt = null; }
-    T.phase = 'paused'; T.reason = kind || 'run_end';
-    setLast(T.acc, kind || 'run_end');
-    paint();
-  }
-  function timerReset() {
-    T.phase = 'idle'; T.acc = 0; T.startedAt = null; T.reason = null;
-    paint();
-  }
-
-  var lastRunEl = document.getElementById('last-run');
-  if (S.lastMs != null) {
-    lastRunEl.textContent = 'Last result: ' + fmt(S.lastMs) +
-      (S.lastKind === 'coin' ? ' (coin touch)' : S.lastKind === 'run_end' ? ' (run end)' : '');
-  }
-
-  /* ---- Game event bridge (tro:unity-runtime-event / ring buffer) ---- */
-  var SIGNALS = [
-    'reborn:runStarted', 'reborn:runResumed', 'reborn:coinCollected',
-    'reborn:playerDied', 'reborn:saveMeShown', 'reborn:hoverboardUsed',
-    'reborn:runEnded', 'reborn:gameEnded', 'reborn:menuShown',
-    'reborn:menuReturning', 'reborn:pause', 'reborn:resume'
-  ];
-  function handleSignal(type) {
-    if (S.timerMode !== 'auto') return;
-    var tNow = now();
-    switch (type) {
-      case 'reborn:runStarted':
-        /* a new run always restarts the clock from zero (morrow's new-run) */
-        T.phase = 'running'; T.acc = 0; T.startedAt = tNow; T.reason = null;
-        paint();
-        break;
-      case 'reborn:coinCollected':
-        if (T.phase === 'running') timerPause('coin', tNow);
-        if (T.phase === 'paused') setLast(T.acc, 'coin');
-        break;
-      case 'reborn:playerDied':
-      case 'reborn:saveMeShown':
-        if (T.phase === 'running') timerPause('death', tNow);
-        break;
-      case 'reborn:runResumed':
-      case 'reborn:resume':
-        if (T.phase === 'paused' && T.reason !== 'coin') timerResume(tNow);
-        break;
-      case 'reborn:runEnded':
-      case 'reborn:gameEnded':
-        timerFinish(tNow, 'run_end');
-        break;
-      case 'reborn:menuShown':
-      case 'reborn:menuReturning':
-        timerReset();
-        break;
-    }
-  }
-  window.addEventListener('tro:unity-runtime-event', function (e) {
-    if (e && e.detail && e.detail.type) handleSignal(e.detail.type);
-  });
-  /* some builds also dispatch the literal event names — cheap insurance */
-  SIGNALS.forEach(function (n) {
-    window.addEventListener(n, function () { handleSignal(n); });
-  });
-
-  /* ---- Manual controls + hotkeys ---- */
-  document.getElementById('t-start').addEventListener('click', function () { timerStart(now()); });
-  document.getElementById('t-pause').addEventListener('click', function () {
-    if (T.phase === 'running') timerPause('manual', now());
-    else timerResume(now());
-  });
-  document.getElementById('t-reset').addEventListener('click', timerReset);
-  window.addEventListener('keydown', function (e) {
-    if (panelOpen() || e.__arcadeRelayed || e.target === canvas) return;
-    var k = String(e.key || '').toLowerCase();
-    if (k === 't') {
-      e.preventDefault();
-      if (T.phase === 'running') timerPause('manual', now());
-      else timerStart(now());
-    } else if (k === 'r') {
-      e.preventDefault();
-      timerReset();
-    }
-  });
-
-  /* ---- Settings menu ---- */
+  /* =============== settings panel =============== */
   function panelOpen() { return panel.classList.contains('open'); }
-  function openPanel() { panel.classList.add('open'); menubtn.setAttribute('aria-expanded', 'true'); }
-  function closePanel() { panel.classList.remove('open'); menubtn.setAttribute('aria-expanded', 'false'); }
+  function openPanel() { panel.classList.add('open'); syncAll(); }
+  function closePanel() { panel.classList.remove('open'); stopCapture(); }
   function togglePanel() { panelOpen() ? closePanel() : openPanel(); }
   menubtn.addEventListener('click', togglePanel);
-  pill.addEventListener('click', togglePanel);
   document.getElementById('panel-close').addEventListener('click', closePanel);
   window.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && panelOpen()) { e.preventDefault(); closePanel(); }
-  });
-  /* morrow: right-click over the game opens the settings directly (desktop) */
+    if (e.key === 'Escape' && (panelOpen() || editing)) {
+      e.preventDefault();
+      if (capturing) { stopCapture(); return; }
+      if (panelOpen()) closePanel();
+      if (editing) setEditing(false);
+    }
+  }, true);
+  document.addEventListener('pointerdown', function (e) {
+    if (panelOpen() && !panel.contains(e.target) && e.target !== menubtn && !menubtn.contains(e.target)) closePanel();
+  }, true);
   canvas.addEventListener('contextmenu', function (e) {
     e.preventDefault();
     if (!panelOpen()) openPanel();
   });
-  document.addEventListener('pointerdown', function (e) {
-    if (panelOpen() && !panel.contains(e.target) && e.target !== menubtn && e.target !== pill) closePanel();
-  }, true);
 
-  function segWire(id, get, set) {
-    var seg = document.getElementById(id);
+  function wireSeg(el, get, set) {
     function sync() {
-      seg.querySelectorAll('button').forEach(function (b) {
-        b.classList.toggle('on', b.dataset.v === get());
+      el.querySelectorAll('button').forEach(function (b) {
+        b.classList.toggle('is-selected', b.dataset.v === String(get()));
       });
     }
-    seg.querySelectorAll('button').forEach(function (b) {
-      b.addEventListener('click', function () {
-        set(b.dataset.v); save(); sync(); applyRender();
-      });
+    el.querySelectorAll('button').forEach(function (b) {
+      b.addEventListener('click', function () { set(b.dataset.v); saveConfig(); syncAll(); });
     });
     sync();
+    return sync;
   }
-  segWire('seg-timer',
-    function () { return S.timerMode; },
-    function (v) {
-      S.timerMode = v;
-      pill.style.visibility = v === 'off' ? 'hidden' : 'visible';
-      if (v === 'auto') timerReset();
+  function wireToggle(id, get, set) {
+    var input = document.getElementById(id);
+    input.addEventListener('change', function () { set(input.checked); saveConfig(); syncAll(); });
+    var sync = function () { input.checked = !!get(); };
+    syncers.push(sync);
+    sync();
+  }
+  function wireRange(id, outId, get, set, fmtv) {
+    var input = document.getElementById(id), out = document.getElementById(outId);
+    input.addEventListener('input', function () {
+      set(Number(input.value));
+      out.textContent = fmtv(Number(input.value));
+      saveConfig();
+      syncAll();
     });
-  segWire('seg-res',
-    function () { return S.res; },
-    function (v) { S.res = v; });
-  var stretchInput = document.getElementById('opt-stretch');
-  var stretchLabel = document.getElementById('stretch-label');
-  function syncStretch() {
-    stretchInput.value = S.stretch;
-    stretchLabel.textContent = S.stretch === 0
-      ? 'Off (1.00\u00d7)'
-      : (1 + S.stretch / 100).toFixed(2) + '\u00d7 stretch';
+    var sync = function () { input.value = get(); out.textContent = fmtv(get()); };
+    syncers.push(sync);
+    sync();
   }
-  stretchInput.addEventListener('input', function () {
-    S.stretch = Number(stretchInput.value) || 0;
-    save(); syncStretch(); applyRender();
+  var syncers = [];
+  function syncAll() { syncers.forEach(function (f) { f(); }); paint(); applyPrefs(); }
+
+  function applyPreset(id) {
+    var src = id === 'livesplit' ? LIVESPLIT_CONFIG : MORROW_CONFIG;
+    var keep = { id: C.id, name: C.name, enabled: C.enabled, controls: C.controls, automation: C.automation,
+      placement: Object.assign({}, src.placement, { anchor: C.placement.anchor, x: C.placement.x, y: C.placement.y, locked: C.placement.locked }) };
+    C = JSON.parse(JSON.stringify(src));
+    Object.assign(C, keep);
+    saveConfig(); syncAll();
+  }
+
+  /* --- wiring --- */
+  syncers.push(wireSeg(document.getElementById('preset-choice'), function () { return C.preset.id; }, function (v) { applyPreset(v); }));
+  wireToggle('cfg-timer-enabled', function () { return C.enabled; }, function (v) { C.enabled = v; });
+  wireToggle('cfg-auto-enabled', function () { return C.automation.enabled; }, function (v) { C.automation.enabled = v; });
+  wireToggle('cfg-auto-start', function () { return C.automation.startOnGameplay; }, function (v) { C.automation.startOnGameplay = v; });
+  syncers.push(wireSeg(document.getElementById('cfg-on-coin'), function () { return C.automation.onCoin; }, function (v) { C.automation.onCoin = v; }));
+  syncers.push(wireSeg(document.getElementById('cfg-on-death'), function () { return C.automation.onDeath; }, function (v) { C.automation.onDeath = v; }));
+  syncers.push(wireSeg(document.getElementById('cfg-on-run-end'), function () { return C.automation.onRunEnd; }, function (v) { C.automation.onRunEnd = v; }));
+  syncers.push(wireSeg(document.getElementById('cfg-format'), function () { return C.display.format; }, function (v) { C.display.format = v; }));
+  wireToggle('cfg-ms', function () { return C.display.showMilliseconds; }, function (v) { C.display.showMilliseconds = v; });
+  syncers.push(wireSeg(document.getElementById('cfg-frac'), function () { return C.display.fractionDigits; }, function (v) { C.display.fractionDigits = Number(v); }));
+  wireToggle('cfg-leading-zero', function () { return C.display.leadingZero; }, function (v) { C.display.leadingZero = v; });
+  wireToggle('cfg-state-label', function () { return C.display.showStateLabel; }, function (v) { C.display.showStateLabel = v; });
+  syncers.push(wireSeg(document.getElementById('cfg-align'), function () { return C.display.alignment; }, function (v) { C.display.alignment = v; }));
+  syncers.push(wireSeg(document.getElementById('cfg-separator'), function () { return C.display.separator; }, function (v) { C.display.separator = v; }));
+  wireRange('cfg-scale', 'out-scale', function () { return C.placement.scale; }, function (v) { C.placement.scale = v; }, function (v) { return v.toFixed(2) + '\u00d7'; });
+  wireRange('cfg-opacity', 'out-opacity', function () { return C.appearance.opacity; }, function (v) { C.appearance.opacity = v; }, function (v) { return Math.round(v * 100) + '%'; });
+  wireRange('cfg-bg', 'out-bg', function () { return C.appearance.background.opacity; }, function (v) { C.appearance.background.opacity = v; }, function (v) { return Math.round(v * 100) + '%'; });
+  wireRange('cfg-border', 'out-border', function () { return C.appearance.borderOpacity; }, function (v) { C.appearance.borderOpacity = v; }, function (v) { return Math.round(v * 100) + '%'; });
+  wireToggle('cfg-italic', function () { return C.typography.italic; }, function (v) { C.typography.italic = v; });
+  document.getElementById('btn-reset-pos').addEventListener('click', function () {
+    C.placement.anchor = MORROW_CONFIG.placement.anchor;
+    C.placement.x = MORROW_CONFIG.placement.x;
+    C.placement.y = MORROW_CONFIG.placement.y;
+    saveConfig(); syncAll();
   });
-  syncStretch();
-  var msInput = document.getElementById('opt-ms');
-  msInput.checked = S.showMs;
-  msInput.addEventListener('change', function () {
-    S.showMs = msInput.checked; save(); paint();
-    if (S.lastMs != null) setLast(S.lastMs, S.lastKind);
+  wireToggle('cfg-keys-enabled', function () { return C.controls.enabled; }, function (v) { C.controls.enabled = v; });
+  wireToggle('cfg-prevent-game-input', function () { return C.controls.preventGameInput; }, function (v) { C.controls.preventGameInput = v; });
+  wireToggle('cfg-double-tap', function () { return C.controls.doubleTapPrevention; }, function (v) { C.controls.doubleTapPrevention = v; });
+  wireRange('cfg-delay', 'out-delay', function () { return C.controls.delaySeconds; }, function (v) { C.controls.delaySeconds = v; }, function (v) { return v + 's'; });
+
+  /* resolution + stretch (morrow SettingsPage model) */
+  var resW = document.getElementById('res-w'), resH = document.getElementById('res-h');
+  function commitRes() {
+    var w = Math.max(320, Math.min(3840, Math.round(Number(resW.value) || P.resolutionWidth)));
+    var h = Math.max(240, Math.min(2160, Math.round(Number(resH.value) || P.resolutionHeight)));
+    P.resolutionWidth = w; P.resolutionHeight = h;
+    resW.value = w; resH.value = h;
+    savePrefs(); syncAll();
+  }
+  resW.addEventListener('blur', commitRes); resH.addEventListener('blur', commitRes);
+  [resW, resH].forEach(function (inp) {
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') inp.blur(); });
+    inp.addEventListener('input', function () { inp.value = inp.value.replace(/[^\d]/g, '').slice(0, 4); });
   });
-  document.getElementById('opt-fs').addEventListener('click', function () {
+  document.getElementById('res-presets').querySelectorAll('button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      P.resolutionWidth = Number(b.dataset.w); P.resolutionHeight = Number(b.dataset.h);
+      P.customResolution = true;
+      savePrefs(); syncAll();
+    });
+  });
+  wireToggle('cfg-custom-res', function () { return P.customResolution; }, function (v) { P.customResolution = v; savePrefs(); });
+  wireToggle('cfg-stretch-enabled', function () { return P.stretchEnabled; }, function (v) { P.stretchEnabled = v; savePrefs(); });
+  wireRange('cfg-stretch', 'out-stretch', function () { return P.stretchAmount; }, function (v) { P.stretchAmount = v; savePrefs(); }, function (v) { return v + '%'; });
+  document.getElementById('btn-fs').addEventListener('click', function () {
     try {
       if (document.fullscreenElement || document.webkitFullscreenElement) {
         (document.exitFullscreen || document.webkitExitFullscreen).call(document);
-      } else {
-        (wrap.requestFullscreen || wrap.webkitRequestFullscreen).call(wrap);
-      }
+      } else (wrap.requestFullscreen || wrap.webkitRequestFullscreen).call(wrap);
     } catch (e) {}
-    setTimeout(applyRender, 350);
+    setTimeout(sizeRender, 350);
   });
 
-  /* initial paint + start hidden until the game is up */
-  paint();
-  if (S.timerMode !== 'off') pill.style.visibility = 'hidden';
-  layout();
+  /* shortcut capture (morrow TimerBehaviorControls) */
+  var capturing = null;
+  function stopCapture() {
+    capturing = null;
+    document.querySelectorAll('.shortcut-capture').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
+  }
+  document.querySelectorAll('.shortcut-capture').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (capturing === b.dataset.act) { stopCapture(); return; }
+      stopCapture();
+      capturing = b.dataset.act;
+      b.setAttribute('aria-pressed', 'true');
+      b.textContent = 'Press a key…';
+    });
+  });
+  function chordFromEvent(e) {
+    var parts = [];
+    if (e.ctrlKey) parts.push('Ctrl');
+    if (e.altKey) parts.push('Alt');
+    if (e.shiftKey) parts.push('Shift');
+    if (e.metaKey) parts.push('Meta');
+    var code = e.code || '';
+    var key = e.key || '';
+    var main;
+    if (/^Key[A-Z]$/.test(code)) main = code.slice(3);            /* KeyO -> O */
+    else if (/^Digit[0-9]$/.test(code)) main = code.slice(5);      /* Digit5 -> 5 */
+    else if (/^(Numpad|Arrow|Backspace|Delete|Enter|Escape|Tab|Home|End|PageUp|PageDown|Insert|Space)/.test(code)) {
+      main = code === 'Space' ? 'Space' : code;
+    } else if (key.length === 1) {
+      main = key.toUpperCase();
+    } else main = key;
+    parts.push(main);
+    return parts.join('+');
+  }
+  window.addEventListener('keydown', function (e) {
+    if (capturing) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (e.key === 'Escape') { stopCapture(); syncAll(); return; }
+      C.controls[capturing] = chordFromEvent(e);
+      saveConfig(); stopCapture(); syncAll();
+    }
+  }, true);
 
-  /* ---- Public hook used by the boot script ---- */
+  /* =============== hotkeys (start/pause/reset/undo/edit) =============== */
+  var lastFire = 0, pendingTimers = {}, editing = false;
+  function matchAction(e) {
+    if (!C.controls.enabled) return null;
+    var chord = chordFromEvent(e);
+    var actions = ['startShortcut', 'pauseShortcut', 'resetShortcut', 'undoShortcut', 'editShortcut'];
+    for (var i = 0; i < actions.length; i++) {
+      var want = C.controls[actions[i]];
+      if (want && want === chord) return { action: actions[i], chord: chord };
+    }
+    return null;
+  }
+  function fireAction(action) {
+    var now = Date.now();
+    if (C.controls.doubleTapPrevention && now - lastFire < 350) return;
+    lastFire = now;
+    var run = function () {
+      if (action === 'startShortcut') dispatch('start');
+      else if (action === 'pauseShortcut') { if (T.phase === 'running') dispatch('pause', { reason: 'pause' }); else dispatch('resume'); }
+      else if (action === 'resetShortcut') dispatch('reset');
+      else if (action === 'undoShortcut') dispatch('undo-finish');
+      else if (action === 'editShortcut') setEditing(!editing);
+    };
+    var delay = (C.controls.delaySeconds || 0) * 1000;
+    if (delay > 0) {
+      window.clearTimeout(pendingTimers[action]);
+      pendingTimers[action] = window.setTimeout(run, delay);
+    } else run();
+  }
+  window.addEventListener('keydown', function (e) {
+    if (capturing || panelOpen() || e.__arcadeRelayed) return;
+    var m = matchAction(e);
+    if (!m) return;
+    e.preventDefault();
+    if (C.controls.preventGameInput) e.stopImmediatePropagation();
+    fireAction(m.action);
+  }, true);
+
+  /* =============== edit mode (drag placement, morrow anchors) =============== */
+  function setEditing(v) {
+    editing = v;
+    if (v) host.dataset.editing = ''; else if (host.dataset.editing !== undefined) delete host.dataset.editing;
+    editPill.toggleAttribute('data-active', v);
+    editPill.textContent = v ? 'Done' : 'Edit overlay';
+  }
+  editPill.addEventListener('click', function () { setEditing(!editing); });
+  var drag = null;
+  viewport.addEventListener('pointerdown', function (e) {
+    if (!editing || C.placement.locked) return;
+    e.preventDefault();
+    drag = { px: e.clientX, py: e.clientY, x: C.placement.x, y: C.placement.y };
+    viewport.setPointerCapture(e.pointerId);
+  });
+  viewport.addEventListener('pointermove', function (e) {
+    if (!drag) return;
+    var dx = (e.clientX - drag.px) / host.clientWidth;
+    var dy = (e.clientY - drag.py) / host.clientHeight;
+    C.placement.anchor = 'free';
+    C.placement.x = Math.max(0, Math.min(1, drag.x + dx));
+    C.placement.y = Math.max(0, Math.min(1, drag.y + dy));
+    paint();
+  });
+  viewport.addEventListener('pointerup', function () {
+    if (drag) { drag = null; saveConfig(); }
+  });
+  viewport.addEventListener('contextmenu', function (e) {
+    e.preventDefault();
+    if (!panelOpen()) openPanel();
+  });
+
+  /* =============== initial paint + boot hook =============== */
+  paint();
+  applyPrefs();
+  syncAll();
+  menubtn.style.visibility = 'visible';
+  editPill.style.visibility = 'visible';
+
   window.__REBORN_HUD__ = {
     onReady: function () {
       lockCanvasSize();
-      applyRender();
-      rafOn = true;
-      requestAnimationFrame(tick);
-      pill.style.visibility = S.timerMode === 'off' ? 'hidden' : 'visible';
-      menubtn.style.visibility = 'visible';
-      /* replay events the game fired before we attached (ring buffer from
-         the framework's _RebornTimerEvent bridge) */
+      sizeRender();
+      ensureLoop();
+      /* replay events the game fired before we attached (ring buffer) */
       try {
         (window.__troRebornRuntimeEvents || []).forEach(function (d) {
           if (d && d.type) handleSignal(d.type);
         });
       } catch (e) {}
     },
-    uiOpen: panelOpen
+    uiOpen: function () { return panelOpen() || !!capturing; }
   };
 })();
+
 </script>
 <script>
 /* ---------------------------------------------------------------------------
