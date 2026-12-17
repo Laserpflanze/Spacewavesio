@@ -149,7 +149,7 @@
     function checkGame(slug) {
       if (!('caches' in window)) { setGame(slug, false, 'No SW'); return; }
       var probe = slug === 'subway-surfers'
-        ? 'games/subway-surfers/Build/morrow-local-20261121t194043z.wasm'
+        ? 'games/subway-surfers/Build/morrow-local-20261211t055334z.wasm'
         : 'games/' + slug + '/Build/wasm.wasm';
       caches.match(probe, { ignoreSearch: true }).then(function (hit) {
         if (hit) setGame(slug, true, 'Offline ready');
@@ -162,7 +162,7 @@
       var pending = games.length;
       games.forEach(function (slug) {
         var probe = slug === 'subway-surfers'
-          ? 'games/subway-surfers/Build/morrow-local-20261121t194043z.wasm'
+          ? 'games/subway-surfers/Build/morrow-local-20261211t055334z.wasm'
           : 'games/' + slug + '/Build/wasm.wasm';
         caches.match(probe, { ignoreSearch: true }).then(function (hit) {
           if (hit) pending--;

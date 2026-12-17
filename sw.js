@@ -69,24 +69,24 @@ var SHELL = [
      /reborn/... content files that must live at SITE ROOT (the runtime
      rewrites its absolute assets.morrowplay.com urls to same-origin). */
   './games/subway-surfers/index.html',
-  './games/subway-surfers/Build/morrow-local-20261121t194043z.loader.js',
-  './games/subway-surfers/Build/morrow-local-20261121t194043z.framework.js',
-  './games/subway-surfers/Build/morrow-local-20261121t194043z.data',
-  './games/subway-surfers/Build/morrow-local-20261121t194043z.wasm',
+  './games/subway-surfers/Build/morrow-local-20261211t055334z.loader.js',
+  './games/subway-surfers/Build/morrow-local-20261211t055334z.framework.js',
+  './games/subway-surfers/Build/morrow-local-20261211t055334z.data',
+  './games/subway-surfers/Build/morrow-local-20261211t055334z.wasm',
   /* Shared-build Addressables bundles that actually exist on the CDN (probed
      2026-11-28: 3 of the 310 catalog entries). The second monoscripts +
      unitybuiltinassets bundles serve other build variants; the Miami bundle
      is that city's world content (MyTour lets you switch cities). Everything
      else in the shared catalog is not hosted -> 404 -> never needed. */
-  './games/subway-surfers/StreamingAssets/aa/WebGL/084c560ebb1d255b7a81c55510739c2a_monoscripts_8600d117de206c84ed99c3a1398e1145.bundle',
+  './games/subway-surfers/StreamingAssets/aa/WebGL/084c560ebb1d255b7a81c55510739c2a_monoscripts_040105d7dcf1c69aa268baf389c693b0.bundle',
   './games/subway-surfers/StreamingAssets/aa/WebGL/084c560ebb1d255b7a81c55510739c2a_unitybuiltinassets_6cb4c9d498daab357bf8cea4a2639401.bundle',
-  './games/subway-surfers/StreamingAssets/aa/WebGL/64a5fa19373089fae9de8b33181ba83c.bundle',
+  './games/subway-surfers/StreamingAssets/aa/WebGL/6bf58a121a4e26443ca56265a1210881.bundle',
   './games/subway-surfers/StreamingAssets/aa/catalog.bin',
   './games/subway-surfers/StreamingAssets/aa/settings.json',
-  './games/subway-surfers/StreamingAssets/aa/WebGL/aloha-hawaii_monoscripts_b7dee14ef9ea0ed10736704693279ee3.bundle',
-  './reborn/content/aloha-hawaii/aloha-hawaii-unified-morrow-local-20261121t194043z/catalog_aloha-hawaii-unified-morrow-local-20261121t194043z.hash',
-  './reborn/content/aloha-hawaii/aloha-hawaii-unified-morrow-local-20261121t194043z/catalog_aloha-hawaii-unified-morrow-local-20261121t194043z.bin',
-  './reborn/content/aloha-hawaii/aloha-hawaii-unified-morrow-local-20261121t194043z/d5fa30b41994ddeeb5f5da6462a1fcfc.bundle'
+  './games/subway-surfers/StreamingAssets/aa/WebGL/aloha-hawaii_monoscripts_34fb80aec210cfac5ba60772a2f0148d.bundle',
+  './reborn/content/aloha-hawaii/aloha-hawaii-unified-morrow-local-20261211t055334z/catalog_aloha-hawaii-unified-morrow-local-20261211t055334z.hash',
+  './reborn/content/aloha-hawaii/aloha-hawaii-unified-morrow-local-20261211t055334z/catalog_aloha-hawaii-unified-morrow-local-20261211t055334z.bin',
+  './reborn/content/aloha-hawaii/aloha-hawaii-unified-morrow-local-20261211t055334z/0ce61f948508fa52759525d71d986816.bundle'
 ];
 
 /* A few bank names in the game's data (Ninja3, ZX10R, 250X) have NO file on
@@ -132,7 +132,7 @@ self.addEventListener('fetch', function (e) {
      shared /builds/... files), so: intercept the cross-origin request and
      serve the same PATHNAME from the cache; populate on first online fetch. */
   if (url.hostname === 'assets.morrowplay.com') {
-    var SHARED = '/builds/shared/morrow-local-20261121t194043z/';
+    var SHARED = '/builds/shared/morrow-local-20261211t055334z/';
     function mirrorPath(p) {
       if (p.indexOf(SHARED) === 0) return '/games/subway-surfers/' + p.slice(SHARED.length);
       return p;

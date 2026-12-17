@@ -1184,15 +1184,15 @@
    binding. No server secret is involved, so this works fully offline.
 --------------------------------------------------------------------------- */
 (function () {
-  var BUILD_ID = 'reborn-shared-morrow-local-20261121t194043z';
+  var BUILD_ID = 'reborn-shared-morrow-local-20261211t055334z';
   /* The build verifies the activation token's origin against the DOCUMENT
      url it reads from the page (framework interop). We patched that interop
      to prefer this value, so activation sees the official host. */
   window.__OFFICIAL_DOCUMENT_URL = 'https://morrowplay.com/play/subway-surfers/aloha-hawaii/';
   var ROUTE = 'aloha-hawaii';
-  var CONTENT_HASH = 'aloha-hawaii-unified-morrow-local-20261121t194043z';
+  var CONTENT_HASH = 'aloha-hawaii-unified-morrow-local-20261211t055334z';
   var CATALOG_URL = 'https://assets.morrowplay.com/reborn/content/aloha-hawaii/'
-    + CONTENT_HASH + '/catalog_aloha-hawaii-unified-morrow-local-20261121t194043z.bin';
+    + CONTENT_HASH + '/catalog_aloha-hawaii-unified-morrow-local-20261211t055334z.bin';
   var MODE_CODE = '0'; // original
 
   function randB64url(bytes) {
@@ -1321,9 +1321,9 @@ XMLHttpRequest.prototype.open = function (m, u) {
   var err = document.getElementById('err');
   var loader = document.getElementById('loader');
   var config = {
-    dataUrl: 'Build/morrow-local-20261121t194043z.data',
-    frameworkUrl: 'Build/morrow-local-20261121t194043z.framework.js',
-    codeUrl: 'Build/morrow-local-20261121t194043z.wasm',
+    dataUrl: 'Build/morrow-local-20261211t055334z.data',
+    frameworkUrl: 'Build/morrow-local-20261211t055334z.framework.js',
+    codeUrl: 'Build/morrow-local-20261211t055334z.wasm',
     streamingAssetsUrl: 'StreamingAssets',
     /* Morrow-style resolution/stretch support: with this off, Unity never
        syncs the canvas backing store to the CSS box (and reports DPR 1), so
@@ -1362,7 +1362,7 @@ var swbadge = document.getElementById('swbadge');
 function setBadge(t) { if (swbadge) swbadge.textContent = t; }
 function checkOfflineReady() {
   if (!('caches' in window)) return;
-  caches.match('Build/morrow-local-20261121t194043z.wasm', { ignoreSearch: true }).then(function (hit) {
+  caches.match('Build/morrow-local-20261211t055334z.wasm', { ignoreSearch: true }).then(function (hit) {
     if (hit) setBadge('Offline-ready: all files cached');
     else setTimeout(checkOfflineReady, 4000);
   }).catch(function () { setTimeout(checkOfflineReady, 4000); });

@@ -32,9 +32,9 @@ BASE_TR = "https://files.crazygames.com/traffic-rider-vvq/92/Build"
 # assets.morrowplay.com. The runtime assembles ABSOLUTE urls for that host —
 # the wrapper (games/subway-surfers/index.html) rewrites them to same-origin,
 # so the reborn files are mirrored at SITE ROOT (/reborn/...).
-BASE_SS = "https://assets.morrowplay.com/builds/shared/morrow-local-20261121t194043z"
-SS_REL = "morrow-local-20261121t194043z"
-SS_UNIFIED = "aloha-hawaii-unified-morrow-local-20261121t194043z"
+BASE_SS = "https://assets.morrowplay.com/builds/shared/morrow-local-20261211t055334z"
+SS_REL = "morrow-local-20261211t055334z"
+SS_UNIFIED = "aloha-hawaii-unified-morrow-local-20261211t055334z"
 
 # slug -> {relative path: (CDN url, magic bytes)}
 GAMES = {
@@ -74,16 +74,21 @@ GAMES = {
         f"Build/{SS_REL}.wasm":         (BASE_SS + f"/Build/{SS_REL}.wasm", b"\x00asm"),
         "StreamingAssets/aa/catalog.bin":                    (BASE_SS + "/StreamingAssets/aa/catalog.bin", None),
         "StreamingAssets/aa/settings.json":                  (BASE_SS + "/StreamingAssets/aa/settings.json", b"{"),
-        "StreamingAssets/aa/WebGL/aloha-hawaii_monoscripts_b7dee14ef9ea0ed10736704693279ee3.bundle":
-            (BASE_SS + "/StreamingAssets/aa/WebGL/aloha-hawaii_monoscripts_b7dee14ef9ea0ed10736704693279ee3.bundle", b"UnityFS"),
+        # City catalog's monoscripts bundle (name comes from the city
+        # catalog.bin; changed in the 20261211 build) ...
+        "StreamingAssets/aa/WebGL/aloha-hawaii_monoscripts_34fb80aec210cfac5ba60772a2f0148d.bundle":
+            (BASE_SS + "/StreamingAssets/aa/WebGL/aloha-hawaii_monoscripts_34fb80aec210cfac5ba60772a2f0148d.bundle", b"UnityFS"),
+        # ... plus the global monoscripts bundle the main aa catalog lists.
+        "StreamingAssets/aa/WebGL/084c560ebb1d255b7a81c55510739c2a_monoscripts_040105d7dcf1c69aa268baf389c693b0.bundle":
+            (BASE_SS + "/StreamingAssets/aa/WebGL/084c560ebb1d255b7a81c55510739c2a_monoscripts_040105d7dcf1c69aa268baf389c693b0.bundle", b"UnityFS"),
         # Site-root mirror of the per-city content (the wrapper rewrites the
         # runtime's absolute assets.morrowplay.com urls to same-origin /reborn/...)
         f"../reborn/content/aloha-hawaii/{SS_UNIFIED}/catalog_{SS_UNIFIED}.hash":
             ("https://assets.morrowplay.com/reborn/content/aloha-hawaii/" + SS_UNIFIED + f"/catalog_{SS_UNIFIED}.hash", None),
         f"../reborn/content/aloha-hawaii/{SS_UNIFIED}/catalog_{SS_UNIFIED}.bin":
             ("https://assets.morrowplay.com/reborn/content/aloha-hawaii/" + SS_UNIFIED + f"/catalog_{SS_UNIFIED}.bin", None),
-        f"../reborn/content/aloha-hawaii/{SS_UNIFIED}/d5fa30b41994ddeeb5f5da6462a1fcfc.bundle":
-            ("https://assets.morrowplay.com/reborn/content/aloha-hawaii/" + SS_UNIFIED + "/d5fa30b41994ddeeb5f5da6462a1fcfc.bundle", b"UnityFS"),
+        f"../reborn/content/aloha-hawaii/{SS_UNIFIED}/0ce61f948508fa52759525d71d986816.bundle":
+            ("https://assets.morrowplay.com/reborn/content/aloha-hawaii/" + SS_UNIFIED + "/0ce61f948508fa52759525d71d986816.bundle", b"UnityFS"),
     },
 }
 
@@ -404,8 +409,12 @@ def patch_subway(path):
         # 1. trust score -> 0 (drop the whole body between the two functions)
         ("_Qf7mA", "function _Qf7mA(){try{", "function _RebornFrameClockInstall",
          "function _Qf7mA(){return 0}"),
-        # 2. second host check -> 0
-        ("_Lp4dX", "function _Lp4dX(){try{", "var q7f=",
+        # 2. second host check -> 0. The body is self-contained; the next
+        #    declaration moved between builds (var q7f= in 20261121,
+        #    _MorrowTrainingExport in 20261211) so try several end anchors —
+        #    deleting past the real end would rip out the training-export
+        #    functions the wasm export table references.
+        ("_Lp4dX", "function _Lp4dX(){try{", "function _MorrowTrainingExport",
          "function _Lp4dX(){return 0}"),
         # 3. document url -> wrapper-provided official url
         ("GetDocumentURL",
